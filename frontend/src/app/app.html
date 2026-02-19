@@ -1,0 +1,40 @@
+<div class="app-shell">
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">⚡</span>
+      <span class="brand-text">Component Manager</span>
+    </div>
+
+    <div class="nav-links">
+      
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">📊</span>
+        <span>Dashboard</span>
+      </a>
+      <a routerLink="/inventario" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">📦</span>
+        <span>Inventario</span>
+      </a>
+      <a routerLink="/assemblaggio" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">🔧</span>
+        <span>Assemblaggio</span>
+      </a>
+      <a routerLink="/clienti" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">👥</span>
+        <span>Clienti</span>
+      </a>
+      <a routerLink="/storico" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">📋</span>
+        <span>Storico</span>
+      </a>
+      <a routerLink="/attivita" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">📋</span>
+        <span>Attività</span>
+     </a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

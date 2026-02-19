@@ -1,0 +1,144 @@
+<div class="assemblaggio-container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <h1>🔧 Assemblaggio</h1>
+    <button class="btn btn-primary" (click)="nuovoAssemblaggio()">+ Nuovo Assemblaggio</button>
+  </div>
+
+  <!-- LISTA ASSEMBLAGGI COMPLETATI -->
+  <div class="assemblaggi-grid" *ngIf="assemblaggi.length > 0">
+    <div class="card-assemblaggio" *ngFor="let a of assemblaggi">
+  <img *ngIf="a.immaginePreview" [src]="a.immaginePreview" class="card-image" />
+  <div class="card-header">
+    <div>
+      <h3>{{ a.nome }}</h3>
+      <span class="card-data">{{ a.dataAssemblaggio | date:'dd/MM/yyyy HH:mm' }}</span>
+    </div>
+        <div class="card-actions">
+          <span class="badge-stato" [ngClass]="a.stato">{{ a.stato }}</span>
+          <button class="btn btn-sm btn-edit" (click)="openModifica(a)">✏️</button>
+          <button class="btn btn-sm btn-delete" (click)="eliminaAssemblaggio(a.id!)">🗑️</button>
+        </div>
+      </div>
+
+      <p class="card-desc" *ngIf="a.descrizione">{{ a.descrizione }}</p>
+
+      <div class="card-componenti">
+        <div class="comp-riga" *ngFor="let cu of a.componenti">
+          <span class="comp-nome">{{ cu.componente.nome }}</span>
+          <span class="comp-codice">{{ cu.componente.codice }}</span>
+          <span class="comp-qta">×{{ cu.quantitaUsata }}</span>
+        </div>
+      </div>
+
+      <div class="card-footer" *ngIf="getCostoAssemblaggio(a) > 0">
+        <span class="costo-label">Costo totale:</span>
+        <span class="costo-valore">{{ getCostoAssemblaggio(a) | number:'1.2-2' }} €</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty-state" *ngIf="assemblaggi.length === 0 && !showForm">
+    <p>Nessun assemblaggio creato.</p>
+    <button class="btn btn-primary" (click)="nuovoAssemblaggio()">Crea il primo assemblaggio</button>
+  </div>
+
+  <!-- MODALE NUOVO ASSEMBLAGGIO -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="chiudiForm()">
+    <div class="modal-content modal-large" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditing ? 'Modifica' : 'Nuovo' }} Assemblaggio</h2>
+        <button class="btn-close" (click)="chiudiForm()">✕</button>
+      </div>
+
+      <div class="form-assemblaggio">
+        <!-- Info base -->
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome assemblaggio *</label>
+            <input type="text" [(ngModel)]="nomeAssemblaggio" name="nomeAssemblaggio" placeholder="es. Scheda controller v2" />
+          </div>
+          <div class="form-group">
+            <label>Descrizione</label>
+            <input type="text" [(ngModel)]="descrizioneAssemblaggio" name="descrizioneAssemblaggio" placeholder="Note opzionali..." />
+          </div>
+        </div>
+
+        <!-- Immagine -->
+    <div class="form-group full-width">
+      <label>Immagine</label>
+      <div class="image-picker">
+        <img *ngIf="immaginePreview" [src]="immaginePreview" class="image-preview" />
+        <div class="image-actions">
+          <button type="button" class="btn btn-ghost" (click)="selezionaImmagine()">
+            📷 {{ immaginePreview ? 'Cambia immagine' : 'Carica immagine' }}
+          </button>
+          <button type="button" class="btn btn-sm btn-delete" *ngIf="immaginePreview" (click)="rimuoviImmagine()">
+            ✕ Rimuovi
+          </button>
+        </div>
+      </div>
+    </div>
+
+        <!-- Componenti -->
+        <div class="sezione-componenti">
+          <div class="sezione-header">
+            <h3>Componenti</h3>
+            <button class="btn btn-sm btn-ghost" (click)="aggiungiRiga()">+ Aggiungi componente</button>
+          </div>
+
+          <div class="righe-componenti">
+            <div class="riga-componente" *ngFor="let riga of righe; let i = index"
+                 [ngClass]="{'riga-errore': !isQuantitaValida(riga) && riga.componenteId}">
+
+              <div class="riga-select">
+                <select [(ngModel)]="riga.componenteId" (change)="onComponenteSelezionato(i)">
+                  <option [ngValue]="null" disabled>Seleziona componente...</option>
+                  <option *ngFor="let comp of componentiDisponibili" [ngValue]="comp.id"
+                          [disabled]="comp.quantita === 0">
+                    {{ comp.nome }} ({{ comp.codice }}) — disp: {{ comp.quantita }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="riga-quantita">
+                <label>Qtà:</label>
+                <input type="number" [(ngModel)]="riga.quantitaUsata" min="1"
+                       [max]="riga.componente?.quantita || 999" (focus)="$event.target.select()" />
+              </div>
+
+              <div class="riga-info" *ngIf="riga.componente">
+                <span class="badge-categoria">{{ riga.componente.categoria }}</span>
+                <span class="disp-info" [ngClass]="{'disp-bassa': !isQuantitaValida(riga)}">
+                  Disponibili: {{ getQuantitaDisponibile(riga) }}
+                </span>
+              </div>
+
+              <button class="btn btn-sm btn-delete" (click)="rimuoviRiga(i)" *ngIf="righe.length > 1">✕</button>
+            </div>
+          </div>
+
+          <div class="avviso-errore" *ngIf="hasQuantitaInvalide()">
+            ⚠️ Alcune quantità superano la disponibilità in magazzino
+          </div>
+        </div>
+
+        <!-- Riepilogo costo -->
+        <div class="riepilogo" *ngIf="getCostoTotale() > 0">
+          <span>Costo totale stimato:</span>
+          <strong>{{ getCostoTotale() | number:'1.2-2' }} €</strong>
+        </div>
+
+        <!-- Azioni -->
+        <div class="form-actions">
+          <button class="btn btn-ghost" (click)="chiudiForm()">Annulla</button>
+          <button class="btn btn-primary" (click)="salvaAssemblaggio()" [disabled]="!canSave()">
+                 {{ isEditing ? '💾 Salva modifiche' : '✅ Assembla e salva' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

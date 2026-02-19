@@ -1,0 +1,208 @@
+.storico-container {
+  padding: 24px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.page-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.counter {
+  font-size: 14px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+/* ===== FILTRI ===== */
+
+.filtri-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  align-items: center;
+}
+
+.filtro-gruppo {
+  flex: 1;
+}
+
+.input-ricerca {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input-ricerca:focus {
+  border-color: #2563eb;
+}
+
+.select-tipo {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  background: white;
+}
+
+/* ===== TIMELINE ===== */
+
+.timeline {
+  position: relative;
+  padding-left: 48px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  margin-bottom: 4px;
+}
+
+.timeline-icon {
+  position: absolute;
+  left: -48px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: white;
+  border: 2px solid #e2e8f0;
+  z-index: 1;
+}
+
+.timeline-icon.tipo-creazione { border-color: #22c55e; background: #f0fdf4; }
+.timeline-icon.tipo-modifica { border-color: #3b82f6; background: #eff6ff; }
+.timeline-icon.tipo-eliminazione { border-color: #ef4444; background: #fef2f2; }
+.timeline-icon.tipo-vendita { border-color: #a855f7; background: #faf5ff; }
+.timeline-icon.tipo-assemblaggio { border-color: #f59e0b; background: #fffbeb; }
+.timeline-icon.tipo-import { border-color: #06b6d4; background: #ecfeff; }
+
+.timeline-content {
+  flex: 1;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  transition: box-shadow 0.15s;
+}
+
+.timeline-content:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.timeline-desc {
+  font-size: 14px;
+  color: #1a1a2e;
+  font-weight: 500;
+  flex: 1;
+}
+
+.timeline-data {
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.timeline-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.badge-tipo {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge-tipo.tipo-creazione { background: #dcfce7; color: #166534; }
+.badge-tipo.tipo-modifica { background: #dbeafe; color: #1e40af; }
+.badge-tipo.tipo-eliminazione { background: #fee2e2; color: #991b1b; }
+.badge-tipo.tipo-vendita { background: #f3e8ff; color: #6b21a8; }
+.badge-tipo.tipo-assemblaggio { background: #fef3c7; color: #92400e; }
+.badge-tipo.tipo-import { background: #cffafe; color: #155e75; }
+
+.badge-entita {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* ===== EMPTY STATE ===== */
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #64748b;
+}
+
+.empty-hint {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 8px;
+}
+
+/* ===== BUTTONS ===== */
+
+.btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.btn-ghost:hover {
+  background: #f1f5f9;
+}

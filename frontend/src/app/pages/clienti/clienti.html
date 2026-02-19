@@ -1,0 +1,217 @@
+<div class="clienti-container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <h1>👥 Clienti</h1>
+    <button class="btn btn-primary" (click)="openNuovoCliente()">+ Nuovo Cliente</button>
+  </div>
+
+  <div class="clienti-layout">
+
+    <!-- LISTA CLIENTI (sinistra) -->
+    <div class="panel-lista">
+      <div class="filtri-bar">
+        <input
+          type="text"
+          placeholder="Cerca cliente..."
+          [(ngModel)]="filtroRicerca"
+          (input)="onRicerca()"
+          class="input-ricerca"
+        />
+      </div>
+
+      <div class="lista-clienti">
+        <div
+          class="card-cliente"
+          *ngFor="let c of clienti"
+          [ngClass]="{'card-attivo': clienteSelezionato?.id === c.id}"
+          (click)="selezionaCliente(c)"
+        >
+          <div class="cliente-info">
+            <strong>{{ c.nome }}</strong>
+            <span class="cliente-citta" *ngIf="c.citta">📍 {{ c.citta }}</span>
+          </div>
+          <div class="cliente-contatti">
+            <span *ngIf="c.telefono">📞 {{ c.telefono }}</span>
+            <span *ngIf="c.email">✉️ {{ c.email }}</span>
+          </div>
+          <div class="card-cliente-actions">
+            <button class="btn btn-sm btn-edit" (click)="openModificaCliente(c); $event.stopPropagation()">✏️</button>
+            <button class="btn btn-sm btn-delete" (click)="eliminaCliente(c.id!); $event.stopPropagation()">🗑️</button>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="clienti.length === 0">
+          <p>Nessun cliente trovato.</p>
+          <button class="btn btn-primary" (click)="openNuovoCliente()">Aggiungi il primo cliente</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETTAGLIO CLIENTE (destra) -->
+    <div class="panel-dettaglio" *ngIf="clienteSelezionato">
+      <div class="dettaglio-header">
+        <div>
+          <h2>{{ clienteSelezionato.nome }}</h2>
+          <div class="dettaglio-meta">
+            <span *ngIf="clienteSelezionato.indirizzo">{{ clienteSelezionato.indirizzo }}</span>
+            <span *ngIf="clienteSelezionato.citta">{{ clienteSelezionato.citta }}</span>
+            <span *ngIf="clienteSelezionato.telefono">📞 {{ clienteSelezionato.telefono }}</span>
+            <span *ngIf="clienteSelezionato.email">✉️ {{ clienteSelezionato.email }}</span>
+          </div>
+        </div>
+        <div class="dettaglio-actions">
+          <button class="btn btn-primary" (click)="apriFormVendita()">+ Registra vendita</button>
+          <button class="btn btn-ghost btn-sm" (click)="chiudiDettaglio()">✕</button>
+        </div>
+      </div>
+
+      <!-- STORICO VENDITE -->
+      <div class="sezione-vendite">
+        <h3>Storico vendite ({{ venditeCliente.length }})</h3>
+
+        <div class="vendita-card" *ngFor="let v of venditeCliente">
+          <div class="vendita-header">
+        <span class="vendita-data">{{ v.data_vendita || v.dataVendita | date:'dd/MM/yyyy HH:mm' }}</span>
+         <div class="vendita-actions">
+        <button class="btn btn-sm btn-edit" (click)="openModificaVendita(v)">✏️</button>
+        <button class="btn btn-sm btn-delete" (click)="eliminaVendita(v.id!)">🗑️</button>
+       </div>
+       </div>
+          <p class="vendita-note" *ngIf="v.note">{{ v.note }}</p>
+          <div class="vendita-items">
+            <div class="vendita-item" *ngFor="let item of v.items">
+              <span class="item-tipo">{{ getTipoLabel(item.tipo) }}</span>
+              <span class="item-nome">{{ item.nome || 'Elemento #' + item.riferimentoId }}</span>
+              <span class="item-codice" *ngIf="item.codice">{{ item.codice }}</span>
+              <span class="item-qta">×{{ item.quantita }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-vendite" *ngIf="venditeCliente.length === 0">
+          Nessuna vendita registrata per questo cliente.
+        </div>
+      </div>
+    </div>
+
+    <!-- Placeholder se nessun cliente selezionato -->
+    <div class="panel-placeholder" *ngIf="!clienteSelezionato && clienti.length > 0">
+      <p>Seleziona un cliente per vedere il dettaglio e lo storico vendite.</p>
+    </div>
+
+  </div>
+
+  <!-- MODALE FORM CLIENTE -->
+  <div class="modal-overlay" *ngIf="showFormCliente" (click)="closeFormCliente()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditingCliente ? 'Modifica' : 'Nuovo' }} Cliente</h2>
+        <button class="btn-close" (click)="closeFormCliente()">✕</button>
+      </div>
+
+      <form (ngSubmit)="salvaCliente()" class="form-cliente">
+        <div class="form-group full-width">
+          <label>Nome / Ragione sociale *</label>
+          <input type="text" [(ngModel)]="formCliente.nome" name="nome" required placeholder="es. Mario Rossi S.r.l." />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Telefono</label>
+            <input type="text" [(ngModel)]="formCliente.telefono" name="telefono" placeholder="es. +39 333 1234567" />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" [(ngModel)]="formCliente.email" name="email" placeholder="es. mario@esempio.it" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Indirizzo</label>
+            <input type="text" [(ngModel)]="formCliente.indirizzo" name="indirizzo" placeholder="es. Via Roma 1" />
+          </div>
+          <div class="form-group">
+            <label>Città</label>
+            <input type="text" [(ngModel)]="formCliente.citta" name="citta" placeholder="es. Milano" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="closeFormCliente()">Annulla</button>
+          <button type="submit" class="btn btn-primary">
+            {{ isEditingCliente ? 'Salva modifiche' : 'Crea cliente' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE FORM VENDITA -->
+  <div class="modal-overlay" *ngIf="showFormVendita" (click)="chiudiFormVendita()">
+    <div class="modal-content modal-large" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditingVendita ? 'Modifica' : 'Nuova' }} vendita — {{ clienteSelezionato?.nome }}</h2>
+        <button class="btn-close" (click)="chiudiFormVendita()">✕</button>
+      </div>
+
+      <div class="form-vendita">
+        <div class="form-group full-width">
+          <label>Note</label>
+          <input type="text" [(ngModel)]="noteVendita" name="noteVendita" placeholder="Note opzionali sulla vendita..." />
+        </div>
+
+        <!-- Righe vendita -->
+        <div class="sezione-componenti">
+          <div class="sezione-header">
+            <h3>Articoli</h3>
+            <button class="btn btn-sm btn-ghost" (click)="aggiungiRigaVendita()">+ Aggiungi articolo</button>
+          </div>
+
+          <div class="righe-componenti">
+            <div class="riga-componente" *ngFor="let riga of righeVendita; let i = index">
+
+              <div class="riga-tipo">
+                <select [(ngModel)]="riga.tipo" (change)="onTipoCambiato(i)">
+                  <option value="componente">Componente</option>
+                  <option value="assemblaggio">Assemblaggio</option>
+                </select>
+              </div>
+
+              <div class="riga-select">
+                <select [(ngModel)]="riga.riferimentoId" (change)="onItemSelezionato(i)" *ngIf="riga.tipo === 'componente'">
+                  <option [ngValue]="null" disabled>Seleziona componente...</option>
+                  <option *ngFor="let comp of componentiDisponibili" [ngValue]="comp.id">
+                    {{ comp.nome }} ({{ comp.codice }})
+                  </option>
+                </select>
+                <select [(ngModel)]="riga.riferimentoId" (change)="onItemSelezionato(i)" *ngIf="riga.tipo === 'assemblaggio'">
+                  <option [ngValue]="null" disabled>Seleziona assemblaggio...</option>
+                  <option *ngFor="let ass of assemblaggiDisponibili" [ngValue]="ass.id">
+                    {{ ass.nome }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="riga-quantita">
+                <label>Qtà:</label>
+                <input type="number" [(ngModel)]="riga.quantita" min="1" (focus)="$event.target.select()" />
+              </div>
+
+              <button class="btn btn-sm btn-delete" (click)="rimuoviRigaVendita(i)" *ngIf="righeVendita.length > 1">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-ghost" (click)="chiudiFormVendita()">Annulla</button>
+         <button class="btn btn-primary" (click)="salvaVendita()" [disabled]="!canSaveVendita()">
+                      {{ isEditingVendita ? '💾 Salva modifiche' : '✅ Registra vendita' }}
+         </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

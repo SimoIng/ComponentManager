@@ -1,0 +1,152 @@
+<div class="dashboard-container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <h1>📊 Dashboard</h1>
+    <button class="btn btn-ghost" (click)="loadStats()">🔄 Aggiorna</button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-state" *ngIf="loading">
+    <p>Caricamento statistiche...</p>
+  </div>
+
+  <div *ngIf="!loading">
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">📦</div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats.totaleComponenti }}</span>
+          <span class="kpi-label">Componenti</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">🔢</div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats.totalePezzi }}</span>
+          <span class="kpi-label">Pezzi totali</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-highlight">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats.valoreInventario | number:'1.2-2' }} €</span>
+          <span class="kpi-label">Valore inventario</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">🔧</div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats.totaleAssemblaggi }}</span>
+          <span class="kpi-label">Assemblaggi</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats.totaleClienti }}</span>
+          <span class="kpi-label">Clienti</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">🛒</div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats.totaleVendite }}</span>
+          <span class="kpi-label">Vendite</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAFICI -->
+    <div class="charts-grid">
+
+      <!-- Distribuzione per categoria -->
+      <div class="chart-card">
+        <h3>📊 Distribuzione per categoria</h3>
+        <div class="bar-chart" *ngIf="stats.categorie.length > 0">
+          <div class="bar-row" *ngFor="let cat of stats.categorie; let i = index">
+            <span class="bar-label">{{ cat.nome }}</span>
+            <div class="bar-track">
+              <div class="bar-fill" [style.width.%]="getBarWidth(cat.count)"
+                   [style.background-color]="getColore(i)">
+              </div>
+            </div>
+            <span class="bar-value">{{ cat.count }}</span>
+          </div>
+        </div>
+        <p class="empty-chart" *ngIf="stats.categorie.length === 0">Nessun dato disponibile</p>
+      </div>
+
+      <!-- Top componenti usati -->
+      <div class="chart-card">
+        <h3>🏆 Componenti più utilizzati</h3>
+        <div class="bar-chart" *ngIf="stats.topComponenti.length > 0">
+          <div class="bar-row" *ngFor="let comp of stats.topComponenti; let i = index">
+            <span class="bar-label">{{ comp.nome }}</span>
+            <div class="bar-track">
+              <div class="bar-fill bar-fill-green" [style.width.%]="getBarWidthTop(comp.usato)">
+              </div>
+            </div>
+            <span class="bar-value">×{{ comp.usato }}</span>
+          </div>
+        </div>
+        <p class="empty-chart" *ngIf="stats.topComponenti.length === 0">Nessun assemblaggio creato</p>
+      </div>
+    </div>
+
+    <!-- SEZIONE BASSA: Alert + Recenti -->
+    <div class="bottom-grid">
+
+      <!-- Scorte basse -->
+      <div class="alert-card">
+        <h3>⚠️ Scorte basse</h3>
+        <div class="alert-list" *ngIf="stats.scorteBasse.length > 0">
+          <div class="alert-item" *ngFor="let comp of stats.scorteBasse">
+            <div class="alert-info">
+              <span class="alert-nome">{{ comp.nome }}</span>
+              <span class="alert-codice">{{ comp.codice }}</span>
+            </div>
+            <div class="alert-right">
+              <span class="badge-categoria-sm">{{ comp.categoria }}</span>
+              <span class="alert-qta" [ngClass]="getQuantitaClass(comp.quantita)">
+                {{ comp.quantita }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="empty-alert" *ngIf="stats.scorteBasse.length === 0">
+          <p>✅ Tutte le scorte sono OK</p>
+        </div>
+      </div>
+
+      <!-- Ultimi assemblaggi -->
+      <div class="recent-card">
+        <div class="recent-header">
+          <h3>🔧 Ultimi assemblaggi</h3>
+          <a routerLink="/assemblaggio" class="link-vedi-tutti">Vedi tutti →</a>
+        </div>
+        <div class="recent-list" *ngIf="stats.ultimiAssemblaggi.length > 0">
+          <div class="recent-item" *ngFor="let a of stats.ultimiAssemblaggi">
+            <div class="recent-info">
+              <span class="recent-nome">{{ a.nome }}</span>
+              <span class="recent-data">{{ a.data | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <span class="badge-stato" [ngClass]="a.stato">{{ a.stato }}</span>
+          </div>
+        </div>
+        <div class="empty-recent" *ngIf="stats.ultimiAssemblaggi.length === 0">
+          <p>Nessun assemblaggio recente</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

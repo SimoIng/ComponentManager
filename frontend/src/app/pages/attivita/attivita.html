@@ -1,0 +1,221 @@
+<div class="attivita-container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <h1>📋 Attività</h1>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.active]="tabAttiva === 'todo'" (click)="cambiaTab('todo')">
+      ✅ To-Do
+      <span class="tab-badge" *ngIf="getTodosAperti() > 0">{{ getTodosAperti() }}</span>
+    </button>
+    <button class="tab-btn" [class.active]="tabAttiva === 'spesa'" (click)="cambiaTab('spesa')">
+      🛒 Lista Spesa
+      <span class="tab-badge" *ngIf="getItemDaComprare() > 0">{{ getItemDaComprare() }}</span>
+    </button>
+  </div>
+
+  <!-- ==================== TAB TODO ==================== -->
+  <div *ngIf="tabAttiva === 'todo'">
+
+    <div class="tab-header">
+      <span class="tab-counter">{{ getTodosAperti() }} attività aperte</span>
+      <button class="btn btn-primary" (click)="openNuovoTodo()">+ Nuova attività</button>
+    </div>
+
+    <!-- Lista todos -->
+    <div class="todo-list" *ngIf="todos.length > 0">
+      <div class="todo-item" *ngFor="let todo of todos"
+           [class.todo-completato]="todo.stato === 'completato'"
+           [class.todo-scaduto]="isScaduto(todo.data_scadenza) && todo.stato !== 'completato'">
+
+        <div class="todo-check" (click)="toggleTodo(todo)">
+          <span *ngIf="todo.stato === 'completato'">☑️</span>
+          <span *ngIf="todo.stato !== 'completato'">⬜</span>
+        </div>
+
+        <div class="todo-content">
+          <div class="todo-titolo">{{ todo.titolo }}</div>
+          <div class="todo-meta">
+            <span class="badge-priorita" [ngClass]="getPrioritaClass(todo.priorita)">{{ todo.priorita }}</span>
+            <span class="todo-scadenza" *ngIf="todo.data_scadenza">
+              📅 {{ todo.data_scadenza | date:'dd/MM/yyyy' }}
+            </span>
+            <span class="todo-entita" *ngIf="todo.entita_nome">
+              🔗 {{ todo.entita_nome }}
+            </span>
+          </div>
+          <div class="todo-desc" *ngIf="todo.descrizione">{{ todo.descrizione }}</div>
+        </div>
+
+        <div class="todo-actions">
+          <button class="btn btn-sm btn-edit" (click)="openModificaTodo(todo)">✏️</button>
+          <button class="btn btn-sm btn-delete" (click)="eliminaTodo(todo.id)">🗑️</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="todos.length === 0">
+      <p>Nessuna attività. Tutto fatto! 🎉</p>
+      <button class="btn btn-primary" (click)="openNuovoTodo()">Crea la prima attività</button>
+    </div>
+
+    <!-- MODALE FORM TODO -->
+    <div class="modal-overlay" *ngIf="showFormTodo" (click)="chiudiFormTodo()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>{{ isEditingTodo ? 'Modifica' : 'Nuova' }} attività</h2>
+          <button class="btn-close" (click)="chiudiFormTodo()">✕</button>
+        </div>
+
+        <form (ngSubmit)="salvaTodo()" class="form-todo">
+          <div class="form-group">
+            <label>Titolo *</label>
+            <input type="text" [(ngModel)]="formTodo.titolo" name="titolo" placeholder="es. Ordinare resistenze 10kΩ" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Priorità</label>
+              <select [(ngModel)]="formTodo.priorita" name="priorita">
+                <option value="alta">🔴 Alta</option>
+                <option value="media">🟡 Media</option>
+                <option value="bassa">🟢 Bassa</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Data scadenza</label>
+              <input type="date" [(ngModel)]="formTodo.dataScadenza" name="dataScadenza" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Collega a (opzionale)</label>
+              <select [(ngModel)]="formTodo.entitaTipo" name="entitaTipo" (change)="onEntitaTipoChange()">
+                <option value="">Nessun collegamento</option>
+                <option value="componente">Componente</option>
+                <option value="assemblaggio">Assemblaggio</option>
+              </select>
+            </div>
+            <div class="form-group" *ngIf="formTodo.entitaTipo">
+              <label>Seleziona {{ formTodo.entitaTipo }}</label>
+              <select [(ngModel)]="formTodo.entitaId" name="entitaId" (change)="onEntitaSelezionata()">
+                <option [ngValue]="null" disabled>Seleziona...</option>
+                <ng-container *ngIf="formTodo.entitaTipo === 'componente'">
+                  <option *ngFor="let comp of componentiDisponibili" [ngValue]="comp.id">
+                    {{ comp.nome }} ({{ comp.codice }})
+                  </option>
+                </ng-container>
+                <ng-container *ngIf="formTodo.entitaTipo === 'assemblaggio'">
+                  <option *ngFor="let ass of assemblaggiDisponibili" [ngValue]="ass.id">
+                    {{ ass.nome }}
+                  </option>
+                </ng-container>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Descrizione</label>
+            <textarea [(ngModel)]="formTodo.descrizione" name="descrizione" rows="3" placeholder="Dettagli opzionali..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" (click)="chiudiFormTodo()">Annulla</button>
+            <button type="submit" class="btn btn-primary" [disabled]="!canSaveTodo()">
+              {{ isEditingTodo ? '💾 Salva' : '✅ Crea attività' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB LISTA SPESA ==================== -->
+  <div *ngIf="tabAttiva === 'spesa'">
+
+    <div class="tab-header">
+      <span class="tab-counter">{{ getItemDaComprare() }} da comprare</span>
+      <div class="tab-header-actions">
+        <button class="btn btn-ghost" (click)="generaDaScorte()">⚡ Genera da scorte basse</button>
+        <button class="btn btn-ghost" *ngIf="hasCompletati()" (click)="svuotaCompletati()">
+          🧹 Pulisci completati
+        </button>
+        <button class="btn btn-primary" (click)="openNuovaSpesa()">+ Aggiungi articolo</button>
+      </div>
+    </div>
+
+    <!-- Lista spesa -->
+    <div class="spesa-list" *ngIf="listaSpesa.length > 0">
+      <div class="spesa-item" *ngFor="let item of listaSpesa"
+           [class.spesa-completato]="item.completato">
+
+        <div class="spesa-check" (click)="toggleSpesa(item)">
+          <span *ngIf="item.completato">☑️</span>
+          <span *ngIf="!item.completato">⬜</span>
+        </div>
+
+        <div class="spesa-content">
+          <div class="spesa-nome">
+            {{ item.nome }}
+            <span class="badge-auto" *ngIf="item.automatico">auto</span>
+          </div>
+          <div class="spesa-dettagli">
+            <span class="spesa-qta">×{{ item.quantita }}</span>
+            <span class="spesa-cat" *ngIf="item.categoria">{{ item.categoria }}</span>
+            <span class="spesa-note" *ngIf="item.note">{{ item.note }}</span>
+          </div>
+        </div>
+
+        <button class="btn btn-sm btn-delete" (click)="eliminaSpesa(item.id)">✕</button>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="listaSpesa.length === 0">
+      <p>Lista spesa vuota.</p>
+      <button class="btn btn-ghost" (click)="generaDaScorte()">⚡ Genera da scorte basse</button>
+    </div>
+
+    <!-- MODALE FORM SPESA -->
+    <div class="modal-overlay" *ngIf="showFormSpesa" (click)="chiudiFormSpesa()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>Aggiungi alla lista spesa</h2>
+          <button class="btn-close" (click)="chiudiFormSpesa()">✕</button>
+        </div>
+
+        <form (ngSubmit)="salvaSpesa()">
+          <div class="form-group">
+            <label>Nome articolo *</label>
+            <input type="text" [(ngModel)]="formSpesa.nome" name="nomeSpesa" placeholder="es. Resistenze 10kΩ" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Quantità</label>
+              <input type="number" [(ngModel)]="formSpesa.quantita" name="quantitaSpesa" min="1" (focus)="$event.target.select()" />
+            </div>
+            <div class="form-group">
+              <label>Categoria</label>
+              <input type="text" [(ngModel)]="formSpesa.categoria" name="categoriaSpesa" placeholder="es. Elettronico" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Note</label>
+            <input type="text" [(ngModel)]="formSpesa.note" name="noteSpesa" placeholder="Fornitore, link, prezzo..." />
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" (click)="chiudiFormSpesa()">Annulla</button>
+            <button type="submit" class="btn btn-primary" [disabled]="!canSaveSpesa()">🛒 Aggiungi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>

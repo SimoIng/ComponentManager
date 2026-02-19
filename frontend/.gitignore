@@ -1,0 +1,23 @@
+# Dipendenze
+node_modules/
+
+# Build
+dist/
+dist-electron/
+.angular/
+
+# Database locale
+*.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Log
+*.log
+
+# Immagini utente (copiate in userData)
