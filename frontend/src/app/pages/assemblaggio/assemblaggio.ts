@@ -164,21 +164,21 @@ export class AssemblaggioComponent implements OnInit {
     );
   }
 
-  async salvaAssemblaggio() {
+async salvaAssemblaggio() {
   if (!this.canSave()) return;
 
   try {
     const payload = {
-    id: this.editingId,
-    nome: this.nomeAssemblaggio.trim(),
-    descrizione: this.descrizioneAssemblaggio.trim() || null,
-    stato: 'completato',
-    immagine: this.immagineAssemblaggio,   // ← aggiungi
-    componenti: this.righe.map((r: RigaAssemblaggio) => ({
-    componenteId: r.componenteId,
-    quantitaUsata: r.quantitaUsata,
-  })),
-};
+      id: this.editingId,
+      nome: this.nomeAssemblaggio.trim(),
+      descrizione: this.descrizioneAssemblaggio.trim() || null,
+      stato: 'completato',
+      immagine: this.immagineAssemblaggio,
+      componenti: this.righe.map((r: RigaAssemblaggio) => ({
+        componenteId: r.componenteId,
+        quantitaUsata: r.quantitaUsata,
+      })),
+    };
 
     if (this.isEditing) {
       await this.db.updateAssemblaggio(payload);
@@ -186,9 +186,10 @@ export class AssemblaggioComponent implements OnInit {
       await this.db.createAssemblaggio(payload);
     }
 
+    this.chiudiForm();
+    this.cdr.detectChanges();       // ← SUBITO dopo chiudiForm, PRIMA degli await
     await this.loadAssemblaggi();
     await this.loadComponenti();
-    this.chiudiForm();
   } catch (err: any) {
     alert('Errore: ' + (err.message || 'Impossibile salvare assemblaggio'));
   }

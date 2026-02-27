@@ -1,0 +1,178 @@
+<div class="interventi-container">
+
+  <div class="page-header">
+    <h1>🔧 Interventi</h1>
+    <button class="btn btn-primary" (click)="openNuovo()">+ Nuovo intervento</button>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpi-bar">
+    <div class="kpi-item" (click)="filtroStato = ''; filtra()">
+      <span class="kpi-numero">{{ getConteggi().totale }}</span>
+      <span class="kpi-label">Totali</span>
+    </div>
+    <div class="kpi-item kpi-aperto" (click)="filtroStato = 'aperto'; filtra()">
+      <span class="kpi-numero">{{ getConteggi().aperti }}</span>
+      <span class="kpi-label">Aperti</span>
+    </div>
+    <div class="kpi-item kpi-incorso" (click)="filtroStato = 'in_corso'; filtra()">
+      <span class="kpi-numero">{{ getConteggi().inCorso }}</span>
+      <span class="kpi-label">In corso</span>
+    </div>
+    <div class="kpi-item kpi-risolto" (click)="filtroStato = 'risolto'; filtra()">
+      <span class="kpi-numero">{{ getConteggi().risolti }}</span>
+      <span class="kpi-label">Risolti</span>
+    </div>
+  </div>
+
+  <!-- Filtri -->
+  <div class="filtri-bar">
+    <input type="text" [(ngModel)]="searchQuery" name="searchQuery"
+           placeholder="🔍 Cerca cliente, descrizione, problema..."
+           (input)="filtra()" class="search-input" />
+    <select [(ngModel)]="filtroStato" name="filtroStato" (change)="filtra()">
+      <option value="">Tutti gli stati</option>
+      <option value="aperto">Aperto</option>
+      <option value="in_corso">In corso</option>
+      <option value="risolto">Risolto</option>
+    </select>
+    <select [(ngModel)]="filtroPriorita" name="filtroPriorita" (change)="filtra()">
+      <option value="">Tutte le priorità</option>
+      <option value="bassa">Bassa</option>
+      <option value="media">Media</option>
+      <option value="alta">Alta</option>
+      <option value="urgente">Urgente</option>
+    </select>
+  </div>
+
+  <!-- Lista interventi -->
+  <div class="interventi-lista" *ngIf="interventi.length > 0">
+    <div class="intervento-row" *ngFor="let i of interventi"
+         [class.intervento-risolto]="i.stato === 'risolto'">
+
+      <!-- Check risolto -->
+      <div class="check-col">
+        <button class="btn-check" (click)="toggleStato(i.id)"
+                [class.checked]="i.stato === 'risolto'"
+                [title]="i.stato === 'risolto' ? 'Segna come aperto' : 'Segna come risolto'">
+          {{ i.stato === 'risolto' ? '✅' : '⬜' }}
+        </button>
+      </div>
+
+      <!-- Priorità -->
+      <div class="priorita-col">
+        <span class="badge-priorita" [ngClass]="'priorita-' + i.priorita">
+          {{ i.priorita }}
+        </span>
+      </div>
+
+      <!-- Info principale -->
+      <div class="info-col">
+        <div class="intervento-header">
+          <span class="cliente-nome">{{ i.cliente_nome }}</span>
+          <span class="badge-stato" [ngClass]="'stato-' + i.stato">
+            {{ i.stato === 'in_corso' ? 'In corso' : i.stato }}
+          </span>
+        </div>
+        <div class="intervento-descrizione">{{ i.descrizione }}</div>
+        <div class="intervento-problema" *ngIf="i.problema">
+          <strong>Problema:</strong> {{ i.problema }}
+        </div>
+        <div class="intervento-risoluzione" *ngIf="i.note_risoluzione && i.stato === 'risolto'">
+          <strong>Risoluzione:</strong> {{ i.note_risoluzione }}
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div class="data-col">
+        <span class="data-label">{{ i.data_intervento | date:'dd/MM/yyyy' }}</span>
+        <span class="data-risoluzione" *ngIf="i.data_risoluzione">
+          Risolto: {{ i.data_risoluzione | date:'dd/MM/yyyy' }}
+        </span>
+      </div>
+
+      <!-- Menu azioni -->
+      <div class="menu-col">
+        <button class="btn-menu" (click)="toggleMenu(i.id)">⋮</button>
+        <div class="dropdown-menu" *ngIf="menuAperto === i.id">
+          <button (click)="openModifica(i)">✏️ Modifica</button>
+          <button (click)="toggleStato(i.id); chiudiMenu()">
+            {{ i.stato === 'risolto' ? '🔄 Riapri' : '✅ Risolvi' }}
+          </button>
+          <button class="menu-danger" (click)="elimina(i.id); chiudiMenu()">🗑️ Elimina</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" *ngIf="interventi.length === 0">
+    <p>🔧</p>
+    <p>Nessun intervento trovato</p>
+    <button class="btn btn-primary" (click)="openNuovo()">+ Registra il primo intervento</button>
+  </div>
+
+  <!-- Modale form -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="chiudiForm()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditing ? '✏️ Modifica' : '➕ Nuovo' }} intervento</h2>
+        <button class="btn-close" (click)="chiudiForm()">✕</button>
+      </div>
+      <form (ngSubmit)="salva()">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cliente *</label>
+            <input type="text" [(ngModel)]="form.clienteNome" name="clienteNome"
+                   placeholder="es. Azienda ABC Srl" />
+          </div>
+          <div class="form-group">
+            <label>Data intervento</label>
+            <input type="date" [(ngModel)]="form.dataIntervento" name="dataIntervento" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Descrizione *</label>
+          <textarea [(ngModel)]="form.descrizione" name="descrizione" rows="2"
+                    placeholder="es. Sostituzione scheda madre totem #3"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Problema riscontrato</label>
+          <textarea [(ngModel)]="form.problema" name="problema" rows="2"
+                    placeholder="es. Totem non si accende, led rosso fisso"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Stato</label>
+            <select [(ngModel)]="form.stato" name="stato">
+              <option value="aperto">Aperto</option>
+              <option value="in_corso">In corso</option>
+              <option value="risolto">Risolto</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priorità</label>
+            <select [(ngModel)]="form.priorita" name="priorita">
+              <option value="bassa">Bassa</option>
+              <option value="media">Media</option>
+              <option value="alta">Alta</option>
+              <option value="urgente">Urgente</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Note risoluzione</label>
+          <textarea [(ngModel)]="form.noteRisoluzione" name="noteRisoluzione" rows="2"
+                    placeholder="es. Sostituita scheda, test OK, consegnato"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="chiudiForm()">Annulla</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!canSave()">
+            {{ isEditing ? '💾 Salva' : '➕ Registra' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>

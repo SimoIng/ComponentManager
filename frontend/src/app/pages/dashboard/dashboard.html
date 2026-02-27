@@ -2,9 +2,12 @@
 
   <!-- HEADER -->
   <div class="page-header">
-    <h1>📊 Dashboard</h1>
-    <button class="btn btn-ghost" (click)="loadStats()">🔄 Aggiorna</button>
+  <div class="dashboard-title">
+    <img src="logo-sidebar.svg" alt="Logo" class="dashboard-logo" />
+    <h1>Dashboard</h1>
   </div>
+  <button class="btn btn-ghost" (click)="loadStats()">🔄 Aggiorna</button>
+</div>
 
   <!-- LOADING -->
   <div class="loading-state" *ngIf="loading">

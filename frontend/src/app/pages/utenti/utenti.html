@@ -1,0 +1,103 @@
+<div class="utenti-container">
+
+  <div class="page-header">
+    <h1>👥 Gestione Utenti</h1>
+    <button class="btn btn-primary" (click)="openNuovoUtente()">+ Nuovo utente</button>
+  </div>
+
+  <!-- Lista utenti -->
+  <div class="utenti-grid" *ngIf="utenti.length > 0">
+    <div class="utente-card" *ngFor="let u of utenti" [class.utente-disattivato]="!u.attivo">
+      <div class="utente-info">
+        <div class="utente-avatar">{{ u.nome.charAt(0).toUpperCase() }}</div>
+        <div class="utente-details">
+          <span class="utente-nome">{{ u.nome }}</span>
+          <span class="utente-username">&#64;{{ u.username }}</span>
+        </div>
+      </div>
+      <div class="utente-meta">
+        <span class="badge-ruolo" [ngClass]="'ruolo-' + u.ruolo">{{ u.ruolo }}</span>
+        <span class="badge-stato" [ngClass]="u.attivo ? 'stato-attivo' : 'stato-disattivato'">
+          {{ u.attivo ? 'Attivo' : 'Disattivato' }}
+        </span>
+      </div>
+      <div class="utente-data">
+        Creato: {{ u.data_creazione | date:'dd/MM/yyyy' }}
+      </div>
+      <div class="utente-actions">
+        <button class="btn btn-sm btn-ghost" (click)="openModificaUtente(u)" title="Modifica">✏️</button>
+        <button class="btn btn-sm btn-ghost" (click)="openResetPassword(u)" title="Reset password">🔑</button>
+        <button class="btn btn-sm btn-ghost" (click)="toggleAttivo(u)"
+                [title]="u.attivo ? 'Disattiva' : 'Attiva'">
+          {{ u.attivo ? '🚫' : '✅' }}
+        </button>
+        <button class="btn btn-sm btn-ghost btn-danger" (click)="eliminaUtente(u.id)" title="Elimina">🗑️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale nuovo/modifica utente -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="chiudiForm()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditing ? '✏️ Modifica' : '➕ Nuovo' }} utente</h2>
+        <button class="btn-close" (click)="chiudiForm()">✕</button>
+      </div>
+      <form (ngSubmit)="salvaUtente()">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome completo *</label>
+            <input type="text" [(ngModel)]="formUtente.nome" name="nome" placeholder="es. Mario Rossi" />
+          </div>
+          <div class="form-group">
+            <label>Username *</label>
+            <input type="text" [(ngModel)]="formUtente.username" name="username" placeholder="es. mario.rossi" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ isEditing ? 'Nuova password (lascia vuoto per non cambiare)' : 'Password *' }}</label>
+            <input type="password" [(ngModel)]="formUtente.password" name="password" />
+          </div>
+          <div class="form-group">
+            <label>Ruolo</label>
+            <select [(ngModel)]="formUtente.ruolo" name="ruolo">
+              <option value="admin">Admin</option>
+              <option value="operatore">Operatore</option>
+              <option value="viewer">Viewer</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="chiudiForm()">Annulla</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!canSave()">
+            {{ isEditing ? '💾 Salva' : '➕ Crea utente' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale reset password -->
+  <div class="modal-overlay" *ngIf="showResetPassword" (click)="chiudiResetPassword()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>🔑 Reset password</h2>
+        <button class="btn-close" (click)="chiudiResetPassword()">✕</button>
+      </div>
+      <p class="reset-info">Stai resettando la password di <strong>{{ resetUserNome }}</strong></p>
+      <form (ngSubmit)="confermaResetPassword()">
+        <div class="form-group">
+          <label>Nuova password</label>
+          <input type="password" [(ngModel)]="nuovaPasswordReset" name="nuovaPasswordReset"
+                 placeholder="Minimo 4 caratteri" />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="chiudiResetPassword()">Annulla</button>
+          <button type="submit" class="btn btn-primary">🔑 Resetta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>

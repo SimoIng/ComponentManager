@@ -3,9 +3,16 @@ import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('electronAPI', {
 
-
   dashboard: {
   getStats: () => ipcRenderer.invoke('db:dashboard:getStats'),
+ 
+  interventi: {
+    getAll: () => ipcRenderer.invoke('db:interventi:getAll'),
+    add: (i: any) => ipcRenderer.invoke('db:interventi:add', i),
+    update: (i: any) => ipcRenderer.invoke('db:interventi:update', i),
+    toggleStato: (id: number) => ipcRenderer.invoke('db:interventi:toggleStato', id),
+    delete: (id: number) => ipcRenderer.invoke('db:interventi:delete', id),
+  },
 },
 
   // Categorie
@@ -79,5 +86,41 @@ contextBridge.exposeInMainWorld('electronAPI', {
     svuotaCompletati: () => ipcRenderer.invoke('db:listaSpesa:svuotaCompletati'),
   },
 
+  auth: {
+  login: (username: string, password: string) => ipcRenderer.invoke('db:auth:login', username, password),
+  cambiaPassword: (userId: number, vecchia: string, nuova: string) => ipcRenderer.invoke('db:auth:cambiaPassword', userId, vecchia, nuova),
+  setCurrentUser: (user: any) => ipcRenderer.invoke('db:auth:setCurrentUser', user),
+},
+  utenti: {
+    getAll: () => ipcRenderer.invoke('db:utenti:getAll'),
+    add: (utente: any) => ipcRenderer.invoke('db:utenti:add', utente),
+    update: (utente: any) => ipcRenderer.invoke('db:utenti:update', utente),
+    resetPassword: (userId: number, password: string) => ipcRenderer.invoke('db:utenti:resetPassword', userId, password),
+    delete: (id: number) => ipcRenderer.invoke('db:utenti:delete', id),
+  },
+
+  fornitori: {
+    getAll: () => ipcRenderer.invoke('db:fornitori:getAll'),
+    add: (f: any) => ipcRenderer.invoke('db:fornitori:add', f),
+    update: (f: any) => ipcRenderer.invoke('db:fornitori:update', f),
+    delete: (id: number) => ipcRenderer.invoke('db:fornitori:delete', id),
+    search: (query: string) => ipcRenderer.invoke('db:fornitori:search', query),
+  },
+
+  interventi: {
+    getAll: () => ipcRenderer.invoke('db:interventi:getAll'),
+    add: (i: any) => ipcRenderer.invoke('db:interventi:add', i),
+    update: (i: any) => ipcRenderer.invoke('db:interventi:update', i),
+    toggleStato: (id: number) => ipcRenderer.invoke('db:interventi:toggleStato', id),
+    delete: (id: number) => ipcRenderer.invoke('db:interventi:delete', id),
+  },
+
+  cespiti: {
+    getAll: () => ipcRenderer.invoke('db:cespiti:getAll'),
+    add: (c: any) => ipcRenderer.invoke('db:cespiti:add', c),
+    update: (c: any) => ipcRenderer.invoke('db:cespiti:update', c),
+    delete: (id: number) => ipcRenderer.invoke('db:cespiti:delete', id),
+    importa: (lista: any[]) => ipcRenderer.invoke('db:cespiti:importa', lista),
+  },
 
 });

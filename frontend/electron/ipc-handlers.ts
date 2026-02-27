@@ -10,11 +10,18 @@ import { getDb } from './database';
 export function registerIpcHandlers(): void {
 
     // Helper per registrare movimenti
+  let currentUser: { id: number; nome: string } | null = null;
+
+  ipcMain.handle('db:auth:setCurrentUser', (_event, user: any) => {
+    currentUser = user;
+    return true;
+  });
+
   function logMovimento(tipo: string, entita: string, entitaId: number | null, descrizione: string, dettagli?: any) {
     getDb().prepare(`
-      INSERT INTO movimenti (tipo, entita, entita_id, descrizione, dettagli)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(tipo, entita, entitaId, descrizione, dettagli ? JSON.stringify(dettagli) : null);
+      INSERT INTO movimenti (tipo, entita, entita_id, descrizione, dettagli, utente_nome)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(tipo, entita, entitaId, descrizione, dettagli ? JSON.stringify(dettagli) : null, currentUser?.nome || null);
   }
 
   // ===== CATEGORIE =====
@@ -126,6 +133,10 @@ export function registerIpcHandlers(): void {
     logMovimento('creazione', 'componente', id, `Creato componente "${componente.nome}" (${componente.codice})`, { quantita: componente.quantita });
     return { ...componente, id };
   });
+
+
+
+
 
   ipcMain.handle('db:componenti:update', (_event, componente: any) => {
     const stmt = getDb().prepare(`
@@ -800,4 +811,247 @@ ipcMain.handle('db:assemblaggi:getImageBase64', (_event, imagePath: string) => {
     return { rimossi: result.changes };
   });
 
+
+    // ===== AUTENTICAZIONE =====
+
+  ipcMain.handle('db:auth:login', (_event, username: string, password: string) => {
+    const crypto = require('crypto');
+    const hash = crypto.createHash('sha256').update(password).digest('hex');
+    const utente = getDb().prepare(`
+      SELECT id, username, nome, ruolo FROM utenti
+      WHERE username = ? AND password = ? AND attivo = 1
+    `).get(username, hash) as any;
+    if (!utente) throw new Error('Credenziali non valide');
+    return utente;
+  });
+
+  ipcMain.handle('db:auth:cambiaPassword', (_event, userId: number, vecchia: string, nuova: string) => {
+    const crypto = require('crypto');
+    const hashVecchia = crypto.createHash('sha256').update(vecchia).digest('hex');
+    const utente = getDb().prepare('SELECT id FROM utenti WHERE id = ? AND password = ?').get(userId, hashVecchia) as any;
+    if (!utente) throw new Error('Password attuale non corretta');
+    const hashNuova = crypto.createHash('sha256').update(nuova).digest('hex');
+    getDb().prepare('UPDATE utenti SET password = ? WHERE id = ?').run(hashNuova, userId);
+    return true;
+  });
+
+  // ===== GESTIONE UTENTI (solo admin) =====
+
+  ipcMain.handle('db:utenti:getAll', () => {
+    return getDb().prepare(`
+      SELECT id, username, nome, ruolo, attivo, data_creazione FROM utenti ORDER BY nome
+    `).all() as any[];
+  });
+
+  ipcMain.handle('db:utenti:add', (_event, utente: any) => {
+    const crypto = require('crypto');
+    const hash = crypto.createHash('sha256').update(utente.password).digest('hex');
+    const result = getDb().prepare(`
+      INSERT INTO utenti (username, password, nome, ruolo) VALUES (?, ?, ?, ?)
+    `).run(utente.username, hash, utente.nome, utente.ruolo || 'operatore');
+    logMovimento('creazione', 'utente', result.lastInsertRowid as number, `Creato utente "${utente.nome}" (${utente.ruolo})`);
+    return { ...utente, id: result.lastInsertRowid };
+  });
+
+  ipcMain.handle('db:utenti:update', (_event, utente: any) => {
+    getDb().prepare(`
+      UPDATE utenti SET username = ?, nome = ?, ruolo = ?, attivo = ? WHERE id = ?
+    `).run(utente.username, utente.nome, utente.ruolo, utente.attivo ? 1 : 0, utente.id);
+    return utente;
+  });
+
+  ipcMain.handle('db:utenti:resetPassword', (_event, userId: number, nuovaPassword: string) => {
+    const crypto = require('crypto');
+    const hash = crypto.createHash('sha256').update(nuovaPassword).digest('hex');
+    getDb().prepare('UPDATE utenti SET password = ? WHERE id = ?').run(hash, userId);
+    return true;
+  });
+
+  ipcMain.handle('db:utenti:delete', (_event, id: number) => {
+    const utente = getDb().prepare('SELECT nome FROM utenti WHERE id = ?').get(id) as any;
+    getDb().prepare('DELETE FROM utenti WHERE id = ?').run(id);
+    if (utente) logMovimento('eliminazione', 'utente', id, `Eliminato utente "${utente.nome}"`);
+    return true;
+  });
+  // ===== FORNITORI =====
+
+  ipcMain.handle('db:fornitori:getAll', () => {
+    return getDb().prepare('SELECT * FROM fornitori ORDER BY nome').all() as any[];
+  });
+
+  ipcMain.handle('db:fornitori:add', (_event, fornitore: any) => {
+    const result = getDb().prepare(`
+      INSERT INTO fornitori (nome, email, telefono, indirizzo, sito_web, categoria_merceologica, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      fornitore.nome, fornitore.email, fornitore.telefono,
+      fornitore.indirizzo, fornitore.sitoWeb, fornitore.categoriaMerceologica, fornitore.note
+    );
+    logMovimento('creazione', 'fornitore', result.lastInsertRowid as number, `Aggiunto fornitore "${fornitore.nome}"`);
+    return { ...fornitore, id: result.lastInsertRowid };
+  });
+
+  ipcMain.handle('db:fornitori:update', (_event, fornitore: any) => {
+    getDb().prepare(`
+      UPDATE fornitori SET nome = ?, email = ?, telefono = ?, indirizzo = ?,
+        sito_web = ?, categoria_merceologica = ?, note = ?
+      WHERE id = ?
+    `).run(
+      fornitore.nome, fornitore.email, fornitore.telefono,
+      fornitore.indirizzo, fornitore.sitoWeb, fornitore.categoriaMerceologica,
+      fornitore.note, fornitore.id
+    );
+    logMovimento('modifica', 'fornitore', fornitore.id, `Modificato fornitore "${fornitore.nome}"`);
+    return fornitore;
+  });
+
+  ipcMain.handle('db:fornitori:delete', (_event, id: number) => {
+    const fornitore = getDb().prepare('SELECT nome FROM fornitori WHERE id = ?').get(id) as any;
+    getDb().prepare('DELETE FROM fornitori WHERE id = ?').run(id);
+    if (fornitore) logMovimento('eliminazione', 'fornitore', id, `Eliminato fornitore "${fornitore.nome}"`);
+    return true;
+  });
+
+  ipcMain.handle('db:fornitori:search', (_event, query: string) => {
+    return getDb().prepare(`
+      SELECT * FROM fornitori
+      WHERE nome LIKE ? OR email LIKE ? OR categoria_merceologica LIKE ?
+      ORDER BY nome
+    `).all(`%${query}%`, `%${query}%`, `%${query}%`) as any[];
+  });
+
+    // ===== INTERVENTI =====
+
+  ipcMain.handle('db:interventi:getAll', () => {
+    return getDb().prepare('SELECT * FROM interventi ORDER BY data_creazione DESC').all() as any[];
+  });
+
+  ipcMain.handle('db:interventi:add', (_event, intervento: any) => {
+    const result = getDb().prepare(`
+      INSERT INTO interventi (cliente_nome, descrizione, problema, stato, priorita, note_risoluzione, data_intervento)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      intervento.clienteNome, intervento.descrizione, intervento.problema,
+      intervento.stato || 'aperto', intervento.priorita || 'media',
+      intervento.noteRisoluzione, intervento.dataIntervento
+    );
+    logMovimento('creazione', 'intervento', result.lastInsertRowid as number,
+      `Nuovo intervento per "${intervento.clienteNome}": ${intervento.descrizione}`);
+    return { ...intervento, id: result.lastInsertRowid };
+  });
+
+  ipcMain.handle('db:interventi:update', (_event, intervento: any) => {
+    getDb().prepare(`
+      UPDATE interventi SET cliente_nome = ?, descrizione = ?, problema = ?,
+        stato = ?, priorita = ?, note_risoluzione = ?, data_intervento = ?, data_risoluzione = ?
+      WHERE id = ?
+    `).run(
+      intervento.clienteNome, intervento.descrizione, intervento.problema,
+      intervento.stato, intervento.priorita, intervento.noteRisoluzione,
+      intervento.dataIntervento, intervento.dataRisoluzione, intervento.id
+    );
+    logMovimento('modifica', 'intervento', intervento.id,
+      `Modificato intervento #${intervento.id} per "${intervento.clienteNome}"`);
+    return intervento;
+  });
+
+  ipcMain.handle('db:interventi:toggleStato', (_event, id: number) => {
+    const intervento = getDb().prepare('SELECT * FROM interventi WHERE id = ?').get(id) as any;
+    if (!intervento) return null;
+
+    const nuovoStato = intervento.stato === 'risolto' ? 'aperto' : 'risolto';
+    const dataRisoluzione = nuovoStato === 'risolto' ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null;
+
+    getDb().prepare('UPDATE interventi SET stato = ?, data_risoluzione = ? WHERE id = ?')
+      .run(nuovoStato, dataRisoluzione, id);
+
+    logMovimento('modifica', 'intervento', id,
+      `Intervento #${id} "${intervento.cliente_nome}" → ${nuovoStato}`);
+    return { ...intervento, stato: nuovoStato, data_risoluzione: dataRisoluzione };
+  });
+
+  ipcMain.handle('db:interventi:delete', (_event, id: number) => {
+    const intervento = getDb().prepare('SELECT cliente_nome, descrizione FROM interventi WHERE id = ?').get(id) as any;
+    getDb().prepare('DELETE FROM interventi WHERE id = ?').run(id);
+    if (intervento) logMovimento('eliminazione', 'intervento', id,
+      `Eliminato intervento per "${intervento.cliente_nome}"`);
+    return true;
+  });
+    // ===== CESPITI =====
+
+  ipcMain.handle('db:cespiti:getAll', () => {
+    return getDb().prepare('SELECT * FROM cespiti ORDER BY data_creazione DESC').all() as any[];
+  });
+
+  ipcMain.handle('db:cespiti:add', (_event, c: any) => {
+    const result = getDb().prepare(`
+      INSERT INTO cespiti (nome, descrizione, categoria, codice_inventario, numero_serie,
+        data_acquisto, prezzo_acquisto, anni_ammortamento, fornitore_id, fornitore_nome,
+        ubicazione, assegnato_a, stato, scadenza_garanzia,
+        marca, modello, sistema_operativo, processore, ram, disco, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      c.nome, c.descrizione, c.categoria, c.codiceInventario, c.numeroSerie,
+      c.dataAcquisto, c.prezzoAcquisto || 0, c.anniAmmortamento || 5,
+      c.fornitoreId || null, c.fornitoreNome || null,
+      c.ubicazione, c.assegnatoA, c.stato || 'in_uso', c.scadenzaGaranzia,
+      c.marca, c.modello, c.sistemaOperativo, c.processore, c.ram, c.disco, c.note
+    );
+    logMovimento('creazione', 'cespite', result.lastInsertRowid as number,
+      `Aggiunto cespite "${c.nome}" (${c.categoria})`);
+    return { ...c, id: result.lastInsertRowid };
+  });
+
+  ipcMain.handle('db:cespiti:update', (_event, c: any) => {
+    getDb().prepare(`
+      UPDATE cespiti SET nome = ?, descrizione = ?, categoria = ?, codice_inventario = ?,
+        numero_serie = ?, data_acquisto = ?, prezzo_acquisto = ?, anni_ammortamento = ?,
+        fornitore_id = ?, fornitore_nome = ?, ubicazione = ?, assegnato_a = ?,
+        stato = ?, scadenza_garanzia = ?,
+        marca = ?, modello = ?, sistema_operativo = ?, processore = ?, ram = ?, disco = ?, note = ?
+      WHERE id = ?
+    `).run(
+      c.nome, c.descrizione, c.categoria, c.codiceInventario, c.numeroSerie,
+      c.dataAcquisto, c.prezzoAcquisto || 0, c.anniAmmortamento || 5,
+      c.fornitoreId || null, c.fornitoreNome || null,
+      c.ubicazione, c.assegnatoA, c.stato, c.scadenzaGaranzia,
+      c.marca, c.modello, c.sistemaOperativo, c.processore, c.ram, c.disco, c.note,
+      c.id
+    );
+    logMovimento('modifica', 'cespite', c.id, `Modificato cespite "${c.nome}"`);
+    return c;
+  });
+
+  ipcMain.handle('db:cespiti:delete', (_event, id: number) => {
+    const c = getDb().prepare('SELECT nome FROM cespiti WHERE id = ?').get(id) as any;
+    getDb().prepare('DELETE FROM cespiti WHERE id = ?').run(id);
+    if (c) logMovimento('eliminazione', 'cespite', id, `Eliminato cespite "${c.nome}"`);
+    return true;
+  });
+
+  ipcMain.handle('db:cespiti:importa', (_event, lista: any[]) => {
+    const stmt = getDb().prepare(`
+      INSERT INTO cespiti (nome, descrizione, categoria, codice_inventario, numero_serie,
+        data_acquisto, prezzo_acquisto, anni_ammortamento, fornitore_nome,
+        ubicazione, assegnato_a, stato, scadenza_garanzia,
+        marca, modello, sistema_operativo, processore, ram, disco, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    let importati = 0;
+    const transaction = getDb().transaction(() => {
+      for (const c of lista) {
+        if (!c.nome) continue;
+        stmt.run(
+          c.nome, c.descrizione || '', c.categoria || 'altro', c.codiceInventario || '', c.numeroSerie || '',
+          c.dataAcquisto || '', c.prezzoAcquisto || 0, c.anniAmmortamento || 5, c.fornitoreNome || '',
+          c.ubicazione || '', c.assegnatoA || '', c.stato || 'in_uso', c.scadenzaGaranzia || '',
+          c.marca || '', c.modello || '', c.sistemaOperativo || '', c.processore || '', c.ram || '', c.disco || '', c.note || ''
+        );
+        importati++;
+      }
+    });
+    transaction();
+    logMovimento('importazione', 'cespite', 0, `Importati ${importati} cespiti da Excel`);
+    return { importati };
+  });
 }

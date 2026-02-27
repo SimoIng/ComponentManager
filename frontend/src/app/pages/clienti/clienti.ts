@@ -88,23 +88,23 @@ export class ClientiComponent implements OnInit {
   }
 
   async salvaCliente() {
-    try {
-      if (this.isEditingCliente) {
-        await this.db.updateCliente(this.formCliente);
-      } else {
-        await this.db.addCliente(this.formCliente);
-      }
-      this.closeFormCliente();
-      await this.loadClienti();
-
-      // Aggiorna il dettaglio se era il cliente selezionato
-      if (this.clienteSelezionato && this.isEditingCliente && this.formCliente.id === this.clienteSelezionato.id) {
-        this.clienteSelezionato = { ...this.formCliente };
-      }
-    } catch (err: any) {
-      alert('Errore: ' + (err.message || 'Impossibile salvare il cliente'));
+  try {
+    if (this.isEditingCliente) {
+      await this.db.updateCliente(this.formCliente);
+    } else {
+      await this.db.addCliente(this.formCliente);
     }
+    this.closeFormCliente();
+    this.cdr.detectChanges();        // ← AGGIUNGI QUI
+    await this.loadClienti();
+
+    if (this.clienteSelezionato && this.isEditingCliente && this.formCliente.id === this.clienteSelezionato.id) {
+      this.clienteSelezionato = { ...this.formCliente };
+    }
+  } catch (err: any) {
+    alert('Errore: ' + (err.message || 'Impossibile salvare il cliente'));
   }
+}
 
   async eliminaCliente(id: number) {
     if (!confirm('Eliminare questo cliente e tutte le sue vendite?')) return;
@@ -248,8 +248,9 @@ export class ClientiComponent implements OnInit {
       await this.db.createVendita(payload);
     }
 
-    await this.loadVenditeCliente();
-    this.chiudiFormVendita();
+    this.chiudiFormVendita();           // ← PRIMA chiudi
+    this.cdr.detectChanges();           // ← SUBITO dopo
+    await this.loadVenditeCliente();    // ← POI ricarica
   } catch (err: any) {
     alert('Errore: ' + (err.message || 'Impossibile salvare la vendita'));
   }
@@ -259,7 +260,7 @@ export class ClientiComponent implements OnInit {
     if (!confirm('Eliminare questa vendita?')) return;
     try {
       await this.db.deleteVendita(id);
-      await this.loadVenditeCliente();
+      await this.loadVenditeCliente();  
     } catch (err) {
       console.error('Errore eliminazione vendita:', err);
     }

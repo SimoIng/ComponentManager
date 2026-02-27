@@ -1,0 +1,128 @@
+<div class="fornitori-container">
+
+  <div class="page-header">
+    <h1>🏭 Fornitori</h1>
+    <button class="btn btn-primary" (click)="openNuovo()">+ Nuovo fornitore</button>
+  </div>
+
+  <!-- Filtri -->
+  <div class="filtri-bar">
+    <input type="text" [(ngModel)]="searchQuery" name="searchQuery"
+           placeholder="🔍 Cerca per nome, email, categoria..."
+           (input)="filtra()" class="search-input" />
+    <select [(ngModel)]="filtroCategoria" name="filtroCategoria" (change)="filtra()">
+      <option value="">Tutte le categorie</option>
+      <option *ngFor="let cat of getCategorie()" [value]="cat">{{ cat }}</option>
+    </select>
+  </div>
+
+  <!-- Contatore -->
+  <p class="contatore">{{ fornitori.length }} fornitore/i trovati</p>
+
+  <!-- Lista fornitori -->
+  <div class="fornitori-grid" *ngIf="fornitori.length > 0">
+    <div class="fornitore-card" *ngFor="let f of fornitori">
+      <div class="card-header">
+        <div class="fornitore-avatar">{{ f.nome.charAt(0).toUpperCase() }}</div>
+        <div class="fornitore-info">
+          <span class="fornitore-nome">{{ f.nome }}</span>
+          <span class="fornitore-categoria" *ngIf="f.categoria_merceologica">
+            {{ f.categoria_merceologica }}
+          </span>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-sm btn-ghost" (click)="openModifica(f)" title="Modifica">✏️</button>
+          <button class="btn btn-sm btn-ghost btn-danger" (click)="elimina(f.id)" title="Elimina">🗑️</button>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="dettaglio" *ngIf="f.email">
+          <span class="dettaglio-label">📧</span>
+          <span>{{ f.email }}</span>
+        </div>
+        <div class="dettaglio" *ngIf="f.telefono">
+          <span class="dettaglio-label">📞</span>
+          <span>{{ f.telefono }}</span>
+        </div>
+        <div class="dettaglio" *ngIf="f.indirizzo">
+          <span class="dettaglio-label">📍</span>
+          <span>{{ f.indirizzo }}</span>
+        </div>
+        <div class="dettaglio" *ngIf="f.sito_web">
+          <span class="dettaglio-label">🌐</span>
+          <span>{{ f.sito_web }}</span>
+        </div>
+        <div class="dettaglio" *ngIf="f.note">
+          <span class="dettaglio-label">📝</span>
+          <span class="note-text">{{ f.note }}</span>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <span class="data-creazione">Aggiunto: {{ f.data_creazione | date:'dd/MM/yyyy' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" *ngIf="fornitori.length === 0">
+    <p>🏭</p>
+    <p>Nessun fornitore trovato</p>
+    <button class="btn btn-primary" (click)="openNuovo()">+ Aggiungi il primo fornitore</button>
+  </div>
+
+  <!-- Modale form -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="chiudiForm()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditing ? '✏️ Modifica' : '➕ Nuovo' }} fornitore</h2>
+        <button class="btn-close" (click)="chiudiForm()">✕</button>
+      </div>
+      <form (ngSubmit)="salva()">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome azienda *</label>
+            <input type="text" [(ngModel)]="form.nome" name="nome" placeholder="es. Elettronica Srl" />
+          </div>
+          <div class="form-group">
+            <label>Categoria merceologica</label>
+            <input type="text" [(ngModel)]="form.categoriaMerceologica" name="categoriaMerceologica"
+                   placeholder="es. Componentistica, Cavi, Connettori" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" [(ngModel)]="form.email" name="email" placeholder="es. info@azienda.it" />
+          </div>
+          <div class="form-group">
+            <label>Telefono</label>
+            <input type="text" [(ngModel)]="form.telefono" name="telefono" placeholder="es. +39 080 1234567" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Indirizzo</label>
+          <input type="text" [(ngModel)]="form.indirizzo" name="indirizzo"
+                 placeholder="es. Via Roma 1, 74100 Taranto" />
+        </div>
+        <div class="form-group">
+          <label>Sito web</label>
+          <input type="text" [(ngModel)]="form.sitoWeb" name="sitoWeb" placeholder="es. www.azienda.it" />
+        </div>
+        <div class="form-group">
+          <label>Note</label>
+          <textarea [(ngModel)]="form.note" name="note" rows="3"
+                    placeholder="Tempi consegna, condizioni pagamento, referente..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="chiudiForm()">Annulla</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!canSave()">
+            {{ isEditing ? '💾 Salva' : '➕ Aggiungi' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>

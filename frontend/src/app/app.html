@@ -1,12 +1,12 @@
-<div class="app-shell">
+<!-- Quando è loggato: sidebar + contenuto -->
+<div class="app-shell" *ngIf="auth.isLoggedIn()">
   <nav class="sidebar">
-    <div class="sidebar-brand">
-      <span class="brand-icon">⚡</span>
-      <span class="brand-text">Component Manager</span>
+    <div class="sidebar-header">
+      <img src="logo-sidebar.svg" alt="Logo" class="sidebar-logo" />
+      <span>Component Manager</span>
     </div>
 
     <div class="nav-links">
-      
       <a routerLink="/dashboard" routerLinkActive="active" class="nav-link">
         <span class="nav-icon">📊</span>
         <span>Dashboard</span>
@@ -28,9 +28,40 @@
         <span>Storico</span>
       </a>
       <a routerLink="/attivita" routerLinkActive="active" class="nav-link">
-        <span class="nav-icon">📋</span>
+        <span class="nav-icon">✅</span>
         <span>Attività</span>
+      </a>
+      <a routerLink="/fornitori" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">🏭</span>
+        <span>Fornitori</span>
+      </a>
+        <a routerLink="/interventi" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">🔧</span>
+        <span>Interventi</span>
+      </a>
+      <a routerLink="/cespiti" routerLinkActive="active" class="nav-link">
+        <span class="nav-icon">🏢</span>
+        <span>Cespiti</span>
      </a>
+      <a *ngIf="auth.isAdmin()" routerLink="/utenti" routerLinkActive="active" class="nav-link">
+  <span class="nav-icon">🔐</span>
+  <span>Utenti</span>
+</a>
+    </div>
+
+    <!-- Footer sidebar con utente -->
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <span class="user-icon">👤</span>
+        <div class="user-details">
+          <span class="user-name">{{ auth.getNomeUtente() }}</span>
+          <span class="user-role">{{ auth.getUtente()?.ruolo }}</span>
+        </div>
+      </div>
+      <div class="sidebar-actions">
+        <button class="btn-sidebar-action" (click)="showCambioPassword = true" title="Cambia password">⚙️</button>
+        <button class="btn-sidebar-action btn-logout-action" (click)="auth.logout()" title="Esci">🚪</button>
+      </div>
     </div>
   </nav>
 
@@ -38,3 +69,40 @@
     <router-outlet></router-outlet>
   </main>
 </div>
+
+<!-- Modale cambio password -->
+<div class="modal-overlay" *ngIf="showCambioPassword" (click)="showCambioPassword = false">
+  <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>🔑 Cambia password</h2>
+      <button class="btn-close" (click)="showCambioPassword = false">✕</button>
+    </div>
+    <form (ngSubmit)="cambiaPassword()">
+      <div class="form-group">
+        <label>Password attuale</label>
+        <input type="password" [(ngModel)]="vecchiaPassword" name="vecchiaPassword" />
+      </div>
+      <div class="form-group">
+        <label>Nuova password</label>
+        <input type="password" [(ngModel)]="nuovaPassword" name="nuovaPassword" />
+      </div>
+      <div class="form-group">
+        <label>Conferma nuova password</label>
+        <input type="password" [(ngModel)]="confermaNuovaPassword" name="confermaNuovaPassword" />
+      </div>
+      <div class="errore-msg" *ngIf="erroreCambioPassword">
+        ⚠️ {{ erroreCambioPassword }}
+      </div>
+      <div class="successo-msg" *ngIf="successoCambioPassword">
+        ✅ {{ successoCambioPassword }}
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="showCambioPassword = false">Annulla</button>
+        <button type="submit" class="btn btn-primary">💾 Salva</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quando NON è loggato (splash e login) -->
+<router-outlet *ngIf="!auth.isLoggedIn()"></router-outlet>

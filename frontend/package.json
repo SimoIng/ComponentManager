@@ -11,7 +11,12 @@
     "electron:compile": "tsc -p tsconfig.electron.json",
     "electron:dev": "npm run electron:compile && electron .",
     "electron:start": "npm run build && npm run electron:compile && electron .",
-    "electron:build": "npm run build && npm run electron:compile && electron-builder"
+    "electron:build": "npm run build && npm run electron:compile && electron-builder",
+    "build:angular": "ng build",
+    "build:win": "npm run build:angular && electron-builder --win",
+    "build:mac": "npm run build:angular && electron-builder --mac",
+    "build:linux": "npm run build:angular && electron-builder --linux",
+    "build:all": "npm run build:angular && electron-builder --win --mac --linux"
   },
   "prettier": {
     "printWidth": 100,
@@ -47,12 +52,42 @@
     "@types/better-sqlite3": "^7.6.13",
     "autoprefixer": "^10.4.24",
     "electron": "^40.2.1",
-    "electron-builder": "^26.7.0",
+    "electron-builder": "^26.8.1",
     "jsdom": "^27.1.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.19",
     "ts-node": "^10.9.2",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
+  },
+  "build": {
+    "appId": "com.bithiatec.componentmanager",
+    "productName": "Component Manager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "public/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "public/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "public/icon.ico",
+      "uninstallerIcon": "public/icon.ico"
+    }
   }
 }

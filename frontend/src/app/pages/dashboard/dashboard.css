@@ -367,6 +367,19 @@
   color: #334155;
 }
 
+
+.dashboard-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
 /* ===== RESPONSIVE ===== */
 
 @media (max-width: 900px) {

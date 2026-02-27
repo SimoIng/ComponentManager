@@ -69,7 +69,44 @@ export interface ElectronAPI {
       generaDaScorte(): Promise<{ aggiunti: number; totaleScorteBasse: number }>;
       svuotaCompletati(): Promise<{ rimossi: number }>;
   };
+
+  auth: {
+  login(username: string, password: string): Promise<any>;
+  cambiaPassword(userId: number, vecchia: string, nuova: string): Promise<boolean>;
+  setCurrentUser(user: any): Promise<boolean>;
+  };
   
+  utenti: {
+    getAll(): Promise<any[]>;
+    add(utente: any): Promise<any>;
+    update(utente: any): Promise<any>;
+    resetPassword(userId: number, password: string): Promise<boolean>;
+    delete(id: number): Promise<boolean>;
+  };
+  fornitori: {
+    getAll(): Promise<any[]>;
+    add(fornitore: any): Promise<any>;
+    update(fornitore: any): Promise<any>;
+    delete(id: number): Promise<boolean>;
+    search(query: string): Promise<any[]>;
+  };
+
+  interventi: {
+    getAll(): Promise<any[]>;
+    add(intervento: any): Promise<any>;
+    update(intervento: any): Promise<any>;
+    toggleStato(id: number): Promise<any>;
+    delete(id: number): Promise<boolean>;
+  };
+
+  cespiti: {
+    getAll(): Promise<any[]>;
+    add(cespite: any): Promise<any>;
+    update(cespite: any): Promise<any>;
+    delete(id: number): Promise<boolean>;
+    importa(lista: any[]): Promise<{ importati: number }>;
+  };
+    
 }
 
 declare global {

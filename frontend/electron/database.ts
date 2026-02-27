@@ -2,6 +2,7 @@
 import Database from 'better-sqlite3';
 import * as path from 'path';
 import { app } from 'electron';
+import * as crypto from 'crypto';
 
 let db: Database.Database;
 
@@ -119,6 +120,64 @@ function createTables(): void {
     automatico INTEGER NOT NULL DEFAULT 0,
     data_creazione TEXT DEFAULT (datetime('now', 'localtime'))
   );
+
+    CREATE TABLE IF NOT EXISTS utenti (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    ruolo TEXT NOT NULL DEFAULT 'operatore',
+    attivo INTEGER NOT NULL DEFAULT 1,
+    data_creazione TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+    CREATE TABLE IF NOT EXISTS fornitori (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    email TEXT,
+    telefono TEXT,
+    indirizzo TEXT,
+    sito_web TEXT,
+    categoria_merceologica TEXT,
+    note TEXT,
+    data_creazione TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+    CREATE TABLE IF NOT EXISTS interventi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_nome TEXT NOT NULL,
+    descrizione TEXT NOT NULL,
+    problema TEXT,
+    stato TEXT NOT NULL DEFAULT 'aperto',
+    priorita TEXT NOT NULL DEFAULT 'media',
+    note_risoluzione TEXT,
+    data_intervento TEXT DEFAULT (datetime('now', 'localtime')),
+    data_risoluzione TEXT,
+    data_creazione TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+      CREATE TABLE IF NOT EXISTS cespiti (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      descrizione TEXT,
+      categoria TEXT NOT NULL DEFAULT 'altro',
+      codice_inventario TEXT,
+      numero_serie TEXT,
+      data_acquisto TEXT,
+      prezzo_acquisto REAL DEFAULT 0,
+      anni_ammortamento INTEGER DEFAULT 5,
+      fornitore_id INTEGER,
+      fornitore_nome TEXT,
+      ubicazione TEXT,
+      assegnato_a TEXT,
+      stato TEXT NOT NULL DEFAULT 'in_uso',
+      scadenza_garanzia TEXT,
+      marca TEXT,
+      modello TEXT,
+      sistema_operativo TEXT,
+      processore TEXT,
+      ram TEXT,
+      disco TEXT,
+      note TEXT,
+      data_creazione TEXT DEFAULT (datetime('now', 'localtime'))
+    );
   `);
 
   // Categorie di default
@@ -146,9 +205,23 @@ function migrateDatabase(): void {
   if (!columnNames.includes('firmware_modem')) {
     db.exec('ALTER TABLE componenti ADD COLUMN firmware_modem TEXT');
   }
-  //if (!columnNames.includes('immagine')) {
- // db.exec('ALTER TABLE assemblaggi ADD COLUMN immagine TEXT');
-//}
+
+  /// Migrazione: aggiungi utente ai movimenti
+  const movColumns = db.prepare("PRAGMA table_info(movimenti)").all() as any[];
+  const movColumnNames = movColumns.map((c: any) => c.name);
+  if (!movColumnNames.includes('utente_nome')) {
+    db.exec('ALTER TABLE movimenti ADD COLUMN utente_nome TEXT');
+}
+
+// Crea admin di default se non esiste nessun utente
+const utenti = db.prepare('SELECT COUNT(*) as count FROM utenti').get() as any;
+if (utenti.count === 0) {
+  const crypto = require('crypto');
+  const hash = crypto.createHash('sha256').update('admin').digest('hex');
+  db.prepare(`
+    INSERT INTO utenti (username, password, nome, ruolo) VALUES (?, ?, ?, ?)
+  `).run('admin', hash, 'Amministratore', 'admin');
+}
 }
 
 export function getDb(): Database.Database {

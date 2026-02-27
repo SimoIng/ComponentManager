@@ -12,6 +12,7 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
+    icon: path.join(__dirname, '../public/icon.png'), 
     minWidth: 900,
     minHeight: 600,
     webPreferences: {

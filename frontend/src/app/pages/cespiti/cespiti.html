@@ -1,0 +1,375 @@
+<div class="cespiti-container">
+
+  <div class="page-header">
+    <h1>🏢 Cespiti Aziendali</h1>
+    <div class="header-actions">
+      <button class="btn btn-ghost" (click)="openImport()">📥 Importa Excel</button>
+      <button class="btn btn-primary" (click)="openNuovo()">+ Nuovo cespite</button>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpi-bar">
+    <div class="kpi-item">
+      <span class="kpi-numero">{{ cespitiTutti.length }}</span>
+      <span class="kpi-label">Totale cespiti</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-numero kpi-blue">{{ getValoreTotale() | number:'1.0-0' }} €</span>
+      <span class="kpi-label">Valore acquisto</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-numero kpi-green">{{ getValoreResiduo() | number:'1.0-0' }} €</span>
+      <span class="kpi-label">Valore residuo</span>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-numero kpi-teal">{{ getInGaranzia() }}</span>
+      <span class="kpi-label">In garanzia</span>
+    </div>
+  </div>
+
+  <!-- Filtri -->
+  <div class="filtri-bar">
+    <input type="text" [(ngModel)]="searchQuery" name="searchQuery"
+           placeholder="🔍 Cerca nome, codice, marca, assegnato a..."
+           (input)="filtra()" class="search-input" />
+    <select [(ngModel)]="filtroCategoria" name="filtroCategoria" (change)="filtra()">
+      <option value="">Tutte le categorie</option>
+      <option *ngFor="let cat of categorie" [value]="cat.value">{{ cat.label }}</option>
+    </select>
+    <select [(ngModel)]="filtroStato" name="filtroStato" (change)="filtra()">
+      <option value="">Tutti gli stati</option>
+      <option *ngFor="let s of stati" [value]="s.value">{{ s.label }}</option>
+    </select>
+  </div>
+
+  <p class="contatore">{{ cespiti.length }} cespite/i trovati</p>
+
+  <!-- Lista cespiti -->
+  <div class="cespiti-lista" *ngIf="cespiti.length > 0">
+    <div class="cespite-card" *ngFor="let c of cespiti"
+         [class.cespite-dismesso]="c.stato === 'dismesso'">
+
+      <!-- Header card -->
+      <div class="card-header" (click)="toggleExpand(c.id)">
+        <div class="card-left">
+          <span class="cat-icon">
+            {{ c.categoria === 'it' ? '💻' : c.categoria === 'veicoli' ? '🚗' :
+               c.categoria === 'attrezzature' ? '🔧' : c.categoria === 'arredamento' ? '🪑' : '📦' }}
+          </span>
+          <div class="card-info">
+            <div class="card-title-row">
+              <span class="cespite-nome">{{ c.nome }}</span>
+              <span class="badge-stato" [ngClass]="'stato-' + c.stato">{{ getStatoLabel(c.stato) }}</span>
+            </div>
+            <div class="card-subtitle">
+              <span *ngIf="c.marca || c.modello">{{ c.marca }} {{ c.modello }}</span>
+              <span *ngIf="c.codice_inventario" class="codice-inv">{{ c.codice_inventario }}</span>
+              <span *ngIf="c.assegnato_a" class="assegnato">👤 {{ c.assegnato_a }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-right">
+          <div class="prezzo-info">
+            <span class="prezzo-acquisto">{{ c.prezzo_acquisto | number:'1.0-0' }} €</span>
+            <span class="prezzo-residuo">Residuo: {{ calcolaResiduo(c) | number:'1.0-0' }} €</span>
+          </div>
+          <div class="garanzia-badge" *ngIf="c.scadenza_garanzia">
+            <span *ngIf="isGaranziaAttiva(c)" [class.garanzia-warn]="isGaranziaInScadenza(c)"
+                  class="garanzia-ok">🛡️ {{ isGaranziaInScadenza(c) ? 'In scadenza' : 'In garanzia' }}</span>
+            <span *ngIf="!isGaranziaAttiva(c)" class="garanzia-scaduta">⚠️ Scaduta</span>
+          </div>
+          <span class="expand-icon">{{ expandedId === c.id ? '▲' : '▼' }}</span>
+        </div>
+      </div>
+
+      <!-- Barra ammortamento -->
+      <div class="ammortamento-bar">
+        <div class="ammortamento-fill"
+             [style.width.%]="getPercentualeAmmortamento(c)"
+             [class.ammortamento-alto]="getPercentualeAmmortamento(c) > 80">
+        </div>
+      </div>
+      <div class="ammortamento-label">
+        Ammortamento: {{ getPercentualeAmmortamento(c) }}% ({{ c.anni_ammortamento }} anni)
+      </div>
+
+      <!-- Dettagli espansi -->
+      <div class="card-details" *ngIf="expandedId === c.id">
+        <div class="detail-grid">
+          <div class="detail-item" *ngIf="c.descrizione">
+            <span class="detail-label">Descrizione</span>
+            <span>{{ c.descrizione }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.numero_serie">
+            <span class="detail-label">N. Serie</span>
+            <span>{{ c.numero_serie }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.data_acquisto">
+            <span class="detail-label">Data acquisto</span>
+            <span>{{ c.data_acquisto | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.fornitore_nome">
+            <span class="detail-label">Fornitore</span>
+            <span>{{ c.fornitore_nome }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.ubicazione">
+            <span class="detail-label">Ubicazione</span>
+            <span>{{ c.ubicazione }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.scadenza_garanzia">
+            <span class="detail-label">Scadenza garanzia</span>
+            <span>{{ c.scadenza_garanzia | date:'dd/MM/yyyy' }}</span>
+          </div>
+
+          <!-- Campi IT -->
+          <div class="detail-item" *ngIf="c.sistema_operativo">
+            <span class="detail-label">Sistema Operativo</span>
+            <span>{{ c.sistema_operativo }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.processore">
+            <span class="detail-label">Processore</span>
+            <span>{{ c.processore }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.ram">
+            <span class="detail-label">RAM</span>
+            <span>{{ c.ram }}</span>
+          </div>
+          <div class="detail-item" *ngIf="c.disco">
+            <span class="detail-label">Disco</span>
+            <span>{{ c.disco }}</span>
+          </div>
+
+          <div class="detail-item detail-full" *ngIf="c.note">
+            <span class="detail-label">Note</span>
+            <span>{{ c.note }}</span>
+          </div>
+        </div>
+
+        <div class="detail-actions">
+          <button class="btn btn-sm btn-ghost" (click)="openModifica(c); $event.stopPropagation()">✏️ Modifica</button>
+          <button class="btn btn-sm btn-ghost btn-danger" (click)="elimina(c.id); $event.stopPropagation()">🗑️ Elimina</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" *ngIf="cespiti.length === 0">
+    <p>🏢</p>
+    <p>Nessun cespite trovato</p>
+    <div class="empty-actions">
+      <button class="btn btn-primary" (click)="openNuovo()">+ Aggiungi cespite</button>
+      <button class="btn btn-ghost" (click)="openImport()">📥 Importa da Excel</button>
+    </div>
+  </div>
+
+  <!-- ===== MODALE FORM ===== -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="chiudiForm()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditing ? '✏️ Modifica' : '➕ Nuovo' }} cespite</h2>
+        <button class="btn-close" (click)="chiudiForm()">✕</button>
+      </div>
+      <form (ngSubmit)="salva()">
+
+        <!-- Sezione base -->
+        <div class="form-section-title">Informazioni principali</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome cespite *</label>
+            <input type="text" [(ngModel)]="form.nome" name="nome" placeholder="es. Notebook Dell Latitude 5540" />
+          </div>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select [(ngModel)]="form.categoria" name="categoria">
+              <option *ngFor="let cat of categorie" [value]="cat.value">{{ cat.label }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Descrizione</label>
+          <input type="text" [(ngModel)]="form.descrizione" name="descrizione" placeholder="es. Laptop per sviluppo software" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Codice inventario</label>
+            <input type="text" [(ngModel)]="form.codiceInventario" name="codiceInventario" placeholder="es. INV-2024-001" />
+          </div>
+          <div class="form-group">
+            <label>Numero di serie</label>
+            <input type="text" [(ngModel)]="form.numeroSerie" name="numeroSerie" placeholder="es. SN-XYZ123456" />
+          </div>
+        </div>
+
+        <!-- Sezione economica -->
+        <div class="form-section-title">Dati economici</div>
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label>Data acquisto</label>
+            <input type="date" [(ngModel)]="form.dataAcquisto" name="dataAcquisto" />
+          </div>
+          <div class="form-group">
+            <label>Prezzo acquisto (€)</label>
+            <input type="number" [(ngModel)]="form.prezzoAcquisto" name="prezzoAcquisto"
+                   (focus)="$event.target.select()" />
+          </div>
+          <div class="form-group">
+            <label>Anni ammortamento</label>
+            <input type="number" [(ngModel)]="form.anniAmmortamento" name="anniAmmortamento"
+                   min="1" max="30" (focus)="$event.target.select()" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fornitore (opzionale)</label>
+            <select [(ngModel)]="form.fornitoreId" name="fornitoreId" (change)="onFornitoreChange()">
+              <option [ngValue]="null">-- Nessun fornitore --</option>
+              <option *ngFor="let f of fornitori" [ngValue]="f.id">{{ f.nome }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Scadenza garanzia</label>
+            <input type="date" [(ngModel)]="form.scadenzaGaranzia" name="scadenzaGaranzia" />
+          </div>
+        </div>
+
+        <!-- Sezione assegnazione -->
+        <div class="form-section-title">Assegnazione</div>
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label>Stato</label>
+            <select [(ngModel)]="form.stato" name="stato">
+              <option *ngFor="let s of stati" [value]="s.value">{{ s.label }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Ubicazione</label>
+            <input type="text" [(ngModel)]="form.ubicazione" name="ubicazione" placeholder="es. Ufficio principale" />
+          </div>
+          <div class="form-group">
+            <label>Assegnato a</label>
+            <input type="text" [(ngModel)]="form.assegnatoA" name="assegnatoA" placeholder="es. Mario Rossi" />
+          </div>
+        </div>
+
+        <!-- Sezione IT (condizionale) -->
+        <div *ngIf="isIT()" class="form-section-it">
+          <div class="form-section-title">💻 Dettagli IT</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Marca</label>
+              <input type="text" [(ngModel)]="form.marca" name="marca" placeholder="es. Dell, HP, Lenovo" />
+            </div>
+            <div class="form-group">
+              <label>Modello</label>
+              <input type="text" [(ngModel)]="form.modello" name="modello" placeholder="es. Latitude 5540" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Sistema operativo</label>
+              <input type="text" [(ngModel)]="form.sistemaOperativo" name="sistemaOperativo" placeholder="es. Windows 11 Pro" />
+            </div>
+            <div class="form-group">
+              <label>Processore</label>
+              <input type="text" [(ngModel)]="form.processore" name="processore" placeholder="es. Intel i7-1365U" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>RAM</label>
+              <input type="text" [(ngModel)]="form.ram" name="ram" placeholder="es. 16GB DDR5" />
+            </div>
+            <div class="form-group">
+              <label>Disco</label>
+              <input type="text" [(ngModel)]="form.disco" name="disco" placeholder="es. 512GB NVMe SSD" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Marca/modello per NON-IT -->
+        <div *ngIf="!isIT() && (form.categoria === 'veicoli' || form.categoria === 'attrezzature')">
+          <div class="form-section-title">Dettagli prodotto</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Marca</label>
+              <input type="text" [(ngModel)]="form.marca" name="marcaNonIt" placeholder="es. Bosch, Fiat" />
+            </div>
+            <div class="form-group">
+              <label>Modello</label>
+              <input type="text" [(ngModel)]="form.modello" name="modelloNonIt" placeholder="es. Professional 12V" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Note</label>
+          <textarea [(ngModel)]="form.note" name="note" rows="2" placeholder="Note aggiuntive..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" (click)="chiudiForm()">Annulla</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!canSave()">
+            {{ isEditing ? '💾 Salva' : '➕ Aggiungi' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== MODALE IMPORT ===== -->
+  <div class="modal-overlay" *ngIf="showImport" (click)="chiudiImport()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>📥 Importa cespiti da Excel</h2>
+        <button class="btn-close" (click)="chiudiImport()">✕</button>
+      </div>
+
+      <div class="import-steps">
+        <p>1. <button class="btn btn-sm btn-ghost" (click)="scaricaTemplate()">📄 Scarica il template Excel</button></p>
+        <p>2. Compilalo con i tuoi dati</p>
+        <p>3. Caricalo qui sotto:</p>
+      </div>
+
+      <div class="form-group">
+        <input type="file" accept=".xlsx,.xls" (change)="onFileSelected($event)" />
+      </div>
+
+      <!-- Preview -->
+      <div class="import-preview" *ngIf="importPreview.length > 0">
+        <p class="preview-count">{{ importPreview.length }} cespiti trovati nel file:</p>
+        <div class="preview-table-wrap">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Categoria</th>
+                <th>Prezzo</th>
+                <th>Marca</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of importPreview">
+                <td>{{ row.nome }}</td>
+                <td>{{ row.categoria }}</td>
+                <td>{{ row.prezzoAcquisto | number:'1.0-0' }} €</td>
+                <td>{{ row.marca }}</td>
+                <td>{{ row.stato }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="chiudiImport()">Annulla</button>
+        <button class="btn btn-primary" (click)="confermaImport()" [disabled]="importPreview.length === 0">
+          📥 Importa {{ importPreview.length }} cespiti
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

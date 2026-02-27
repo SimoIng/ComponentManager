@@ -213,7 +213,105 @@ async getImageBase64(path: string): Promise<string | null> {
     return this.runInZone(this.api.listaSpesa.svuotaCompletati());
   }
 
+    // ===== AUTH =====
 
+  async login(username: string, password: string): Promise<any> {
+    return this.runInZone(this.api.auth.login(username, password));
+  }
 
+  async cambiaPassword(userId: number, vecchia: string, nuova: string): Promise<boolean> {
+    return this.runInZone(this.api.auth.cambiaPassword(userId, vecchia, nuova));
+  }
+
+  async setCurrentUser(user: any): Promise<boolean> {
+    return this.runInZone(this.api.auth.setCurrentUser(user));
+  }
+
+  // ===== UTENTI =====
+
+  async getUtenti(): Promise<any[]> {
+    return this.runInZone(this.api.utenti.getAll());
+  }
+
+  async addUtente(utente: any): Promise<any> {
+    return this.runInZone(this.api.utenti.add(utente));
+  }
+
+  async updateUtente(utente: any): Promise<any> {
+    return this.runInZone(this.api.utenti.update(utente));
+  }
+
+  async resetPasswordUtente(userId: number, password: string): Promise<boolean> {
+    return this.runInZone(this.api.utenti.resetPassword(userId, password));
+  }
+
+  async deleteUtente(id: number): Promise<boolean> {
+    return this.runInZone(this.api.utenti.delete(id));
+  }
+    // ===== FORNITORI =====
+
+  async getFornitori(): Promise<any[]> {
+    return this.runInZone(this.api.fornitori.getAll());
+  }
+
+  async addFornitore(f: any): Promise<any> {
+    return this.runInZone(this.api.fornitori.add(f));
+  }
+
+  async updateFornitore(f: any): Promise<any> {
+    return this.runInZone(this.api.fornitori.update(f));
+  }
+
+  async deleteFornitore(id: number): Promise<boolean> {
+    return this.runInZone(this.api.fornitori.delete(id));
+  }
+
+  async searchFornitori(query: string): Promise<any[]> {
+    return this.runInZone(this.api.fornitori.search(query));
+  }
+
+    // ===== INTERVENTI =====
+
+  async getInterventi(): Promise<any[]> {
+    return this.runInZone(this.api.interventi.getAll());
+  }
+
+  async addIntervento(i: any): Promise<any> {
+    return this.runInZone(this.api.interventi.add(i));
+  }
+
+  async updateIntervento(i: any): Promise<any> {
+    return this.runInZone(this.api.interventi.update(i));
+  }
+
+  async toggleStatoIntervento(id: number): Promise<any> {
+    return this.runInZone(this.api.interventi.toggleStato(id));
+  }
+
+  async deleteIntervento(id: number): Promise<boolean> {
+    return this.runInZone(this.api.interventi.delete(id));
+  }
+
+  // ===== CESPITI =====
+
+  async getCespiti(): Promise<any[]> {
+    return this.runInZone(this.api.cespiti.getAll());
+  }
+
+  async addCespite(c: any): Promise<any> {
+    return this.runInZone(this.api.cespiti.add(c));
+  }
+
+  async updateCespite(c: any): Promise<any> {
+    return this.runInZone(this.api.cespiti.update(c));
+  }
+
+  async deleteCespite(id: number): Promise<boolean> {
+    return this.runInZone(this.api.cespiti.delete(id));
+  }
+
+  async importaCespiti(lista: any[]): Promise<{ importati: number }> {
+    return this.runInZone(this.api.cespiti.importa(lista));
+  }
 
 }
