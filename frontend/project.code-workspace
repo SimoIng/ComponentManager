@@ -1,0 +1,9 @@
+{
+  "folders": [
+    { "path": "." },
+    { "path": "server" }
+  ],
+  "settings": {
+    "typescript.tsserver.experimental.enableProjectDiagnostics": true
+  }
+}

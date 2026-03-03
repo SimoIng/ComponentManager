@@ -2,45 +2,68 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { initDatabase } from './database';
-import authRoutes from './routes/auth';
 
-// Carica .env PRIMA di tutto
+// Routes
+import authRoutes from './routes/auth';
+import componentiRoutes from './routes/componenti';
+import clientiRoutes from './routes/clienti';
+import fornitoriRoutes from './routes/fornitori';
+import interventiRoutes from './routes/interventi';
+import cespitiRoutes from './routes/cespiti';
+import assemblaggiRoutes from './routes/assemblaggi';
+import venditeRoutes from './routes/vendite';
+import dashboardRoutes from './routes/dashboard';
+import storicoRoutes from './routes/storico';
+
 dotenv.config();
 
 const app = express();
-const PORT = parseInt(process.env.PORT || '3000');
+const PORT = parseInt(process.env.PORT || '3000', 10);
 
-// === MIDDLEWARE ===
-
-// cors() permette al frontend (localhost:4200) di chiamare il server (localhost:3000)
-// Senza cors, il browser blocca le richieste cross-origin
+// ====================
+// MIDDLEWARE
+// ====================
 app.use(cors());
-
-// express.json() fa il parsing del body JSON nelle richieste POST/PUT
-// Senza questo, req.body sarebbe undefined
 app.use(express.json());
 
-// Log semplice: stampa ogni richiesta in console
 app.use((req, _res, next) => {
   console.log(`${req.method} ${req.path}`);
-  next();  // passa al prossimo middleware/route
+  next();
 });
 
-// === ROUTE DI TEST ===
-// Serve per verificare che il server funzioni
+// ====================
+// ROUTE DI TEST
+// ====================
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-app.use('/api/auth', authRoutes);
+// ⚠️ ROUTE DEBUG TEMPORANEA (puoi rimuoverla dopo il test)
+app.get('/api/test-dashboard', (_req, res) => {
+  res.json({ ok: true });
+});
 
-// === AVVIO ===
+// ====================
+// ROUTES API
+// ====================
+app.use('/api/auth', authRoutes);
+app.use('/api/componenti', componentiRoutes);
+app.use('/api/clienti', clientiRoutes);
+app.use('/api/fornitori', fornitoriRoutes);
+app.use('/api/interventi', interventiRoutes);
+app.use('/api/cespiti', cespitiRoutes);
+app.use('/api/assemblaggi', assemblaggiRoutes);
+app.use('/api/vendite', venditeRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/storico', storicoRoutes);
+
+// ====================
+// AVVIO SERVER
+// ====================
 async function start() {
   try {
-    // 1. Crea le tabelle nel database
     await initDatabase();
 
-    // 2. Avvia il server HTTP
     app.listen(PORT, () => {
       console.log('');
       console.log('🚀 ================================');
@@ -51,12 +74,9 @@ async function start() {
     });
   } catch (err) {
     console.error('❌ Errore avvio server:', err);
-    process.exit(1);  // esci con errore
+    process.exit(1);
   }
 }
 
-// Esporta app per le route che aggiungeremo
 export default app;
-
-// Avvia!
 start();
