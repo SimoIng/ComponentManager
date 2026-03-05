@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DatabaseService } from '../../services/database.service';
 import { Componente } from '../../models/component.model';
 import { Categoria } from '../../models/category.model';
+import * as XLSX from 'xlsx';
 
 @Component({
   selector: 'app-inventario',
@@ -17,6 +18,8 @@ export class InventarioComponent implements OnInit {
   categorie: Categoria[] = [];
   filtroCategoria = '';
   filtroRicerca = '';
+  messaggioErrore = '';
+  saving = false;
 
   // Form
   showForm = false;
@@ -95,23 +98,44 @@ export class InventarioComponent implements OnInit {
   }
 
   closeForm() {
-    this.showForm = false;
-    this.formComponente = this.emptyComponente();
+  this.showForm = false;
+  this.messaggioErrore = '';
+  this.formComponente = this.emptyComponente();
+}
+
+ async salvaComponente() {
+  if (this.saving) return;  // ← blocca doppio click
+
+  const campiMancanti: string[] = [];
+  if (!this.formComponente.nome.trim()) campiMancanti.push('Nome');
+  if (!this.formComponente.codice.trim()) campiMancanti.push('Codice');
+  if (!this.formComponente.categoria) campiMancanti.push('Categoria');
+
+  if (campiMancanti.length > 0) {
+    this.messaggioErrore = `Compila i campi obbligatori: ${campiMancanti.join(', ')}`;
+    console.warn('⚠️ Validazione fallita:', this.messaggioErrore);
+    this.cdr.detectChanges();
+    return;
   }
 
-  async salvaComponente() {
-    try {
-      if (this.isEditing) {
-        await this.db.updateComponente(this.formComponente);
-      } else {
-        await this.db.addComponente(this.formComponente);
-      }
-      this.closeForm();
-      await this.loadComponenti();
-    } catch (err: any) {
-      alert('Errore: ' + (err.message || 'Impossibile salvare il componente'));
+  this.messaggioErrore = '';
+  this.saving = true;  // ← blocca
+
+  try {
+    if (this.isEditing) {
+      await this.db.updateComponente(this.formComponente);
+    } else {
+      await this.db.addComponente(this.formComponente);
     }
+    this.closeForm();
+    await this.loadComponenti();
+  } catch (err: any) {
+    this.messaggioErrore = err.message || 'Impossibile salvare il componente';
+    this.cdr.detectChanges();
+  } finally {
+    this.saving = false;  // ← sblocca sempre
   }
+}
 
   async eliminaComponente(id: number) {
     if (!confirm('Sei sicuro di voler eliminare questo componente?')) return;
@@ -123,20 +147,85 @@ export class InventarioComponent implements OnInit {
     }
   }
 
-  async importaExcel() {
+  async onFileSelected(event: any) {
+  const file = event.target.files[0];
+  if (!file) return;
+
   try {
-    const result = await this.db.importExcel();
-    if (result.annullato) return;
-    
-    alert(`Importazione completata!\nImportati: ${result.importati}\nSaltati (duplicati): ${result.saltati}\nErrori: ${result.errori}`);
-    
+    const data = await this.leggiExcel(file);
+    if (data.length === 0) {
+      this.messaggioErrore = 'Nessun dato trovato nel file';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    // Mostra conferma
+    if (!confirm(`Trovati ${data.length} componenti. Procedere con l'importazione?`)) {
+      event.target.value = ''; // reset input
+      return;
+    }
+
+    let importati = 0;
+    let errori = 0;
+    let saltati = 0;
+
+    for (const comp of data) {
+      if (!comp.nome) { saltati++; continue; }
+      try {
+        await this.db.addComponente(comp);
+        importati++;
+      } catch (err) {
+        errori++;
+        console.warn('Errore import componente:', comp.nome, err);
+      }
+    }
+
+    alert(`Importazione completata!\nImportati: ${importati}\nSaltati: ${saltati}\nErrori: ${errori}`);
+
+    event.target.value = ''; // reset input per permettere reimport stesso file
     await this.loadComponenti();
     await this.loadCategorie();
   } catch (err: any) {
-    alert('Errore importazione: ' + err.message);
+    alert('Errore lettura file: ' + err.message);
+    event.target.value = '';
   }
 }
 
+private leggiExcel(file: File): Promise<any[]> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = (e: any) => {
+      try {
+        const workbook = XLSX.read(e.target.result, { type: 'binary' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const righe: any[] = XLSX.utils.sheet_to_json(sheet);
+
+        // Mappa colonne Excel → campi componente
+        const componenti = righe.map(r => ({
+          nome: r['Nome'] || r['nome'] || r['NOME'] || '',
+          codice: r['Codice'] || r['codice'] || r['CODICE'] || r['Part Number'] || '',
+          categoria: r['Categoria'] || r['categoria'] || r['CATEGORIA'] || '',
+          quantita: parseInt(r['Quantità'] || r['quantita'] || r['Quantita'] || r['QUANTITA'] || '0') || 0,
+          descrizione: r['Descrizione'] || r['descrizione'] || r['Note'] || '',
+          fornitore: r['Fornitore'] || r['fornitore'] || r['FORNITORE'] || '',
+          prezzoUnitario: parseFloat(r['Prezzo'] || r['prezzo'] || r['Prezzo Unitario'] || '0') || 0,
+          barcode: r['Barcode'] || r['barcode'] || '',
+          firmwareDispositivo: r['FW Dispositivo'] || r['Firmware'] || '',
+          firmwareModem: r['FW Modem'] || '',
+        }));
+
+        resolve(componenti);
+      } catch (err) {
+        reject(err);
+      }
+    };
+
+    reader.onerror = () => reject(new Error('Errore lettura file'));
+    reader.readAsBinaryString(file);
+  });
+}
   // ===== CATEGORIE DINAMICHE =====
 
   async aggiungiCategoria() {

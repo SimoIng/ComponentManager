@@ -4,7 +4,7 @@
   <div class="page-header">
   <h1>📦 Inventario Componenti</h1>
   <div class="header-actions">
-    <button class="btn btn-ghost" (click)="importaExcel()">📥 Importa Excel</button>
+    <button class="btn btn-ghost" (click)="fileInput.click()">📥 Importa Excel</button>
     <button class="btn btn-primary" (click)="openNuovo()">+ Nuovo Componente</button>
   </div>
 </div>
@@ -173,13 +173,20 @@
         </div>
 
         <div class="form-actions">
+                 <div *ngIf="messaggioErrore" class="errore-validazione">
+                    ⚠️ {{ messaggioErrore }}
+               </div>
           <button type="button" class="btn btn-ghost" (click)="closeForm()">Annulla</button>
-            <button type="submit" class="btn btn-primary" [disabled]="!canSaveComponente()">
-            {{ isEditing ? 'Salva modifiche' : 'Crea componente' }}
+            <button (click)="salvaComponente()" [disabled]="saving">
+                 {{ saving ? 'Salvataggio...' : (isEditing ? 'Salva modifiche' : 'Crea componente') }}
             </button>
         </div>
       </form>
     </div>
   </div>
-
 </div>
+
+<input type="file" #fileInput
+       accept=".xlsx,.xls,.csv"
+       style="display:none"
+       (change)="onFileSelected($event)">
